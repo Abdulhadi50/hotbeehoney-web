@@ -156,9 +156,12 @@ function historySheet() {
   }).catch(e => box.replaceChildren(stateBox(t('e_generic'), historySheet)));
 }
 function topUpSheet() {
-  sheet(t('tuTitle'), () => h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, '0', h('span', { class: 'star' }, '★'))),
-    h('div', { class: 'warn mt', style: 'color:var(--mute)' }, t('tuOff')),
-    h('button', { class: 'btn mt', style: 'width:100%', disabled: true }, t('tuStars'))));   // Stars invoice stays inactive until the amount, rate and terms are decided
+  popup(t('tuTitle'), () => h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, '0', h('span', { class: 'star' }, '★'))),
+    h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
+    h('button', { class: 'btn mt', style: 'width:100%', disabled: true }, t('tuConnect')),
+    h('div', { class: 'mute', style: 'margin-top:8px' }, t('tuTonNote')),
+    h('div', { class: 'mute mt' }, t('tuOff')),
+    h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuStars'))));   // inactive: no receiving wallet, rate or minimum is approved; no TON Connect SDK is loaded
 }
 function newTaskSheet() {
   popup(t('newTask').replace('+ ', ''), close => {
