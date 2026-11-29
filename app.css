@@ -58,3 +58,4 @@ label{display:block;margin-top:12px;font-size:13px;color:var(--mute)}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
 details{margin-top:10px}
 .back.native{display:none}
+.sheet.tall{min-height:86vh;position:relative;padding-top:26px}.handle{width:44px;height:5px;border-radius:3px;background:var(--line);margin:-14px auto 10px}.sx{position:absolute;top:14px;inset-inline-start:14px;width:36px;height:36px;border-radius:50%;border:0;background:var(--card2);color:var(--txt);font-size:16px;cursor:pointer}

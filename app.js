@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
-const state = { page: null, sub: null, tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
+const state = { popup: false, page: null, sub: null, tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
 const COIN = 'assets/honey-coin-48.png';
 const coin = () => h('img', { src: COIN, alt: '', width: 20, height: 20 });
 const pts = n => h('span', { class: 'pts' }, '+' + fmtNum(n), coin());
@@ -37,8 +37,13 @@ const bal = a => Number((state.bal || []).find(x => x.account === a)?.balance ||
 
 // Every former modal is now a full page: it shows under the native Telegram Back button and Back returns one step.
 function sheet(title, body) { state.page = { title, body }; render(); window.scrollTo(0, 0); }
-function backStep() { if (state.page) { state.page = null; render(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
-function updateBack() { const b = tg?.BackButton; if (!b) return; const need = !!(state.page || state.sub || state.tab !== 'home'); try { need ? b.show() : b.hide(); } catch {} }
+function popup(title, body) {   // the Add task popup: a bottom sheet over the Advertising page. Native Back dismisses it first.
+  const root = $('#sheet-root'); const close = () => { root.replaceChildren(); state.popup = false; updateBack(); }; state.popup = true; state.popupClose = close;
+  root.replaceChildren(h('div', { class: 'sheet-bg', onclick: e => e.target.classList.contains('sheet-bg') && close() }, h('div', { class: 'sheet tall', role: 'dialog' }, h('div', { class: 'handle' }), h('button', { class: 'sx', 'aria-label': t('close'), onclick: close }, '✕'), h('h3', { style: 'text-align:center' }, title), body(close))));
+  updateBack();
+}
+function backStep() { if (state.popup) { state.popupClose(); return; } if (state.page) { state.page = null; render(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
+function updateBack() { const b = tg?.BackButton; if (!b) return; const need = !!(state.popup || state.page || state.sub || state.tab !== 'home'); try { need ? b.show() : b.hide(); } catch {} }
 
 async function load() {
   try { const [b, tk, dn] = await Promise.all([api.balances(), api.tasks(), api.done()]); state.bal = b; state.tasks = tk; state.done = new Set(dn); state.err = null; }
@@ -156,7 +161,7 @@ function topUpSheet() {
     h('button', { class: 'btn mt', style: 'width:100%', disabled: true }, t('tuStars'))));   // Stars invoice stays inactive until the amount, rate and terms are decided
 }
 function newTaskSheet() {
-  sheet(t('newTask').replace('+ ', ''), close => {
+  popup(t('newTask').replace('+ ', ''), close => {
     const wrap = h('div', {}); let tab = 'channel'; let tl = getLang(); let showTr = false;
     const TABS = [['channel', 'tabChannel', 'join_channel'], ['link', 'tabLink', 'open_link'], ['bot', 'tabBot', 'start_bot']];
     const langs = Object.keys(LANGS);
