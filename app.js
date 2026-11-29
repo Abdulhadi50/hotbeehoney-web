@@ -360,7 +360,7 @@ function withdrawSheet() {
           const go = async e => {
             const btn = e.currentTarget; const n = Number(units.value); const d = dest.value.trim();
             if (!(n >= minU) || Math.round(n * 1000) / 1000 !== n) return toast(t('wMinMsg', { min: fmtNum(minU), asset }));
-            if (m === 'binance' ? !/^[0-9]{5,15}$/.test(d) : d.length < 48) return toast(t('wDestBad'));
+            if (m === 'binance' ? !/^[0-9]{1,32}$/.test(d) : d.length < 48) return toast(t('wDestBad'));
             btn.disabled = true;
             if (!tries || tries.n !== n || tries.d !== d) tries = { n, d, key: api.newKey(), quote: null };
             try {

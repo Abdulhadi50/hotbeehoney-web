@@ -49,7 +49,6 @@ export const api = {
   async quote(method, units) { if (isPreview()) throw new ApiError('rejected', 400); return (await worker('/api/quote', { method, units })).quote_id; },
   async withdrawQuoted(method, quote_id, destination, key) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/withdraw', { method, quote_id, destination, idempotency_key: key }); },
   async withdrawStars(amount, key) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/withdraw', { method: 'stars', amount, idempotency_key: key }); },
-  async quote(method, units) { if (isPreview()) throw new ApiError('unavailable', 409); return worker('/api/quote', { method, units }); },
   async topupInvoice(amount) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/topup/invoice', { amount }); },
   async notify(on) { if (isPreview()) return on === undefined ? false : on; const r = await worker('/api/notify', on === undefined ? {} : { on, lang: localStorage.getItem('hbh_lang') }); return r.on === true; },
   async submitTask(b) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/tasks/submit', { ...b, idempotency_key: uid() }); }
