@@ -36,9 +36,12 @@ const skeleton = () => h('div', {}, [1, 2, 3].map(() => h('div', { class: 'skele
 const bal = a => Number((state.bal || []).find(x => x.account === a)?.balance || 0);
 
 function sheet(title, body) {
-  const root = $('#sheet-root'); const close = () => root.replaceChildren();
+  const root = $('#sheet-root'); const close = () => { root.replaceChildren(); updateBack(); };
   root.replaceChildren(h('div', { class: 'sheet-bg', onclick: e => e.target.classList.contains('sheet-bg') && close() }, h('div', { class: 'sheet', role: 'dialog' }, h('h3', {}, title), body(close), h('button', { class: 'btn alt mt', style: 'width:100%', onclick: close }, t('close')))));
+  updateBack();
 }
+function backStep() { const root = $('#sheet-root'); if (root && root.firstChild) { root.replaceChildren(); updateBack(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
+function updateBack() { const b = tg?.BackButton; if (!b) return; const need = !!($('#sheet-root')?.firstChild || state.sub || state.tab !== 'home'); try { need ? b.show() : b.hide(); } catch {} }
 
 async function load() {
   try { const [b, tk, dn] = await Promise.all([api.balances(), api.tasks(), api.done()]); state.bal = b; state.tasks = tk; state.done = new Set(dn); state.err = null; }
@@ -193,7 +196,7 @@ function adsPage() {
       h('div', { class: 'row mt' }, h('button', { class: 'btn alt', onclick: topUpSheet }, t('topUp')), h('button', { class: 'btn', onclick: newTaskSheet }, t('newTask')))),
     h('div', { class: 'mute mt', style: 'padding:0 6px' }, t('adExplain')));
 }
-function pageHead(title) { return h('div', { class: 'phead' }, h('button', { class: 'back', 'aria-label': t('close'), onclick: () => { state.sub = null; render(); } }, getLang() === 'ar' ? '›' : '‹'), h('h2', { style: 'margin:0' }, title)); }
+function pageHead(title) { return h('div', { class: 'phead' }, h('button', { class: 'back' + (tg?.BackButton ? ' native' : ''), 'aria-label': t('close'), onclick: () => { state.sub = null; render(); } }, getLang() === 'ar' ? '›' : '‹'), h('h2', { style: 'margin:0' }, title)); }
 function honeyPage() {
   const box = h('div', {}, skeleton());
   api.ledger().then(l => {
@@ -252,13 +255,12 @@ function render() {
   const app = $('#app'); app.replaceChildren(); app.setAttribute('data-ready', '1'); app.removeAttribute('style');
   if (isPreview()) app.append(h('div', { class: 'banner-preview' }, t('preview')));
   if (!tgUser()) { app.append(stateBox(t('openInTelegram'))); return; }
-  if (state.sub) { app.append(state.sub === 'honey' ? honeyPage() : adsPage()); app.append(nav()); try { tg?.BackButton?.show?.(); } catch {} return; }
-  try { tg?.BackButton?.hide?.(); } catch {}
+  if (state.sub) { app.append(state.sub === 'honey' ? honeyPage() : adsPage()); app.append(nav()); updateBack(); return; }
   const v = state.tab === 'home' ? home() : state.tab === 'friends' ? friends() : state.tab === 'profile' ? profile() : null;
   if (v) app.append(v); else if (state.tab === 'draw') app.append(drawScreen()); else app.append(leaders());
-  app.append(nav());
+  app.append(nav()); updateBack();
 }
-const u0 = tgUser(); setLang(detectLang(u0?.language_code)); setupTelegram(); try { tg?.BackButton?.onClick?.(() => { state.sub = null; render(); }); } catch {}
+const u0 = tgUser(); setLang(detectLang(u0?.language_code)); setupTelegram(); try { tg?.BackButton?.onClick?.(backStep); } catch {}
 if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); if (q.get('sub')) state.sub = q.get('sub'); }   // preview-only hooks used for screenshots
 render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: newTaskSheet, lang: langSheet, notif: notifSheet }[sh]; if (S) setTimeout(S, 300); }
 if (u0) { load(); api.drawEnabled().then(v => { if (v !== SHOW_DRAW) { SHOW_DRAW = v; render(); } }); }
