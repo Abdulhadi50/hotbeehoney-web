@@ -27,9 +27,23 @@ let SHOW_DRAW = false;
 const KIND_ICON = { join_channel: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5', open_link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1', start_bot: 'M7 8h10a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6a2 2 0 012-2zM12 8V4M9 13h.01M15 13h.01', partner: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', custom: 'M5 12l4 4 10-10' };
 const TASKICO = kind => { const d = h('div', { class: 'ico' }); d.append(svg(KIND_ICON[kind] || KIND_ICON.custom)); return d; };
 
+let NAV = null, NAVKEY = '';
+function movePill(first) {
+  if (!NAV) return; const pill = NAV.querySelector('.navpill'), b = NAV.querySelector('button.on'); if (!pill || !b) return;
+  if (first) pill.style.transition = 'none';
+  pill.style.width = b.offsetWidth + 'px'; pill.style.height = b.offsetHeight + 'px'; pill.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+  if (first) { void pill.offsetWidth; pill.style.transition = ''; }
+}
 function nav() {
   const tabs = [...(SHOW_DRAW ? ['draw'] : []), 'leaders', 'home', 'friends', 'profile'];
-  return h('nav', {}, tabs.map(k => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; state.sub = null; state.page = null; render(); } }, svg(ICON[k]), t('nav_' + k))));
+  const key = tabs.join() + getLang();
+  if (!NAV || NAVKEY !== key) {   // one persistent nav so the selected background can slide between tabs
+    NAVKEY = key;
+    NAV = h('nav', {}, h('i', { class: 'navpill' }), tabs.map(k => h('button', { 'data-k': k, onclick: () => { state.tab = k; state.sub = null; state.page = null; render(); } }, svg(ICON[k]), t('nav_' + k))));
+    NAV.dataset.fresh = '1';
+  }
+  NAV.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === state.tab));
+  return NAV;
 }
 const stateBox = (msg, retry) => h('div', { class: 'state' }, h('div', {}, msg), retry && h('button', { class: 'btn alt mt', onclick: retry }, t('retry')));
 const skeleton = () => h('div', {}, [1, 2, 3].map(() => h('div', { class: 'skeleton' })));
@@ -37,9 +51,9 @@ const bal = a => Number((state.bal || []).find(x => x.account === a)?.balance ||
 
 // Every former modal is now a full page: it shows under the native Telegram Back button and Back returns one step.
 function sheet(title, body) { state.page = { title, body }; render(); window.scrollTo(0, 0); }
-function popup(title, body) {   // the Add task popup: a bottom sheet over the Advertising page. Native Back dismisses it first.
+function popup(title, body, compact) {   // the Add task popup: a bottom sheet over the Advertising page. Native Back dismisses it first.
   const root = $('#sheet-root'); const close = () => { root.replaceChildren(); state.popup = false; updateBack(); }; state.popup = true; state.popupClose = close;
-  root.replaceChildren(h('div', { class: 'sheet-bg', onclick: e => e.target.classList.contains('sheet-bg') && close() }, h('div', { class: 'sheet tall', role: 'dialog' }, h('div', { class: 'handle' }), h('button', { class: 'sx', 'aria-label': t('close'), onclick: close }, '✕'), h('h3', { style: 'text-align:center' }, title), body(close))));
+  root.replaceChildren(h('div', { class: 'sheet-bg', onclick: e => e.target.classList.contains('sheet-bg') && close() }, h('div', { class: 'sheet ' + (compact ? 'compact' : 'tall'), role: 'dialog' }, h('div', { class: 'handle' }), h('button', { class: 'sx', 'aria-label': t('close'), onclick: close }, '✕'), h('h3', { style: 'text-align:center' }, title), body(close))));
   updateBack();
 }
 function backStep() { if (state.popup) { state.popupClose(); return; } if (state.page) { state.page = null; render(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
@@ -67,11 +81,28 @@ function tasksList() {
   if (!state.tasks.length) return stateBox(t('noTasks'));
   return h('div', { class: 'list' }, state.tasks.map(k => {
     const done = state.done.has(k.id);
-    return h('div', { class: 'item' }, k.image_url ? h('img', { class: 'ico', src: k.image_url, alt: '', loading: 'lazy' }) : TASKICO(k.kind),
+    return h('div', { class: 'item', style: 'cursor:pointer', onclick: () => taskPopup(k) }, k.image_url ? h('img', { class: 'ico', src: k.image_url, alt: '', loading: 'lazy' }) : TASKICO(k.kind),
       h('div', { class: 'grow' }, h('div', { class: 'ttl' }, text(k, 'title') || t('t_' + k.kind)), h('div', { class: 'mute' }, t('t_' + k.kind))),
       h('div', {}, pts(k.reward)),
-      h('button', { class: 'btn alt', style: 'padding:8px 12px', disabled: done, onclick: ev => doTask(k, ev.currentTarget) }, done ? t('done') : t('go')));
+      h('button', { class: 'btn alt', style: 'padding:8px 12px', disabled: done, onclick: ev => { ev.stopPropagation(); taskPopup(k); } }, done ? t('done') : t('go')));
   }));
+}
+
+function taskPopup(k) {   // Home task detail: a bottom sheet (not a page). Claim starts disabled; the server decides if the reward is paid.
+  const done = state.done.has(k.id);
+  const link = k.target_url || (k.target_chat ? 'https://t.me/' + String(k.target_chat).replace(/^@/, '') : null);
+  popup('', close => {
+    const claim = h('button', { class: 'btn alt', style: 'width:100%', disabled: true }, done ? t('done') : t('claimReward'));
+    const open = h('button', { class: 'btn', style: 'width:100%', disabled: done || !link, onclick: () => {
+      (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(link)) ? tg.openTelegramLink(link) : window.open(link, '_blank', 'noopener');
+      claim.disabled = false; claim.textContent = t('claimReward'); } }, t('openTarget_' + k.kind));
+    claim.onclick = async () => { claim.disabled = true; claim.textContent = t('verifying'); try { await api.claim(k.id); state.done.add(k.id); close(); await load(); } catch (e) { claim.disabled = false; claim.textContent = t('claimReward'); fail(e); } };
+    return h('div', { class: 'tpop' },
+      k.image_url ? h('img', { class: 'timg', src: k.image_url, alt: '' }) : h('div', { class: 'timg ph' }, svg(KIND_ICON[k.kind] || KIND_ICON.custom)),
+      h('h3', {}, text(k, 'title') || t('t_' + k.kind)), h('div', { class: 'mute' }, t('t_' + k.kind)),
+      h('div', { class: 'treward' }, '+', pts(k.reward)),
+      h('div', { class: 'mute', style: 'margin:10px 0 16px' }, t('taskHow')), open, h('div', { style: 'height:8px' }), claim);
+  }, true);
 }
 async function doTask(k, btn) {
   const link = k.target_url || (k.target_chat ? 'https://t.me/' + String(k.target_chat).replace(/^@/, '') : null);
@@ -256,15 +287,17 @@ function withdrawSheet() {
   });
 }
 
+function afterNav() { const f = NAV.dataset.fresh; delete NAV.dataset.fresh; movePill(!!f); if (!f) requestAnimationFrame(() => movePill(false)); }
+window.addEventListener('resize', () => movePill(true));
 function render() {
   const app = $('#app'); app.replaceChildren(); app.setAttribute('data-ready', '1'); app.removeAttribute('style');
   if (isPreview()) app.append(h('div', { class: 'banner-preview' }, t('preview')));
   if (!tgUser()) { app.append(stateBox(t('openInTelegram'))); return; }
-  if (state.page) { const close = () => { state.page = null; render(); }; app.append(pageHead(state.page.title), state.page.body(close)); app.append(nav()); updateBack(); return; }
-  if (state.sub) { app.append(state.sub === 'honey' ? honeyPage() : adsPage()); app.append(nav()); updateBack(); return; }
+  if (state.page) { const close = () => { state.page = null; render(); }; app.append(pageHead(state.page.title), state.page.body(close)); app.append(nav()); afterNav(); updateBack(); return; }
+  if (state.sub) { app.append(state.sub === 'honey' ? honeyPage() : adsPage()); app.append(nav()); afterNav(); updateBack(); return; }
   const v = state.tab === 'home' ? home() : state.tab === 'friends' ? friends() : state.tab === 'profile' ? profile() : null;
   if (v) app.append(v); else if (state.tab === 'draw') app.append(drawScreen()); else app.append(leaders());
-  app.append(nav()); updateBack();
+  app.append(nav()); afterNav(); updateBack();
 }
 const u0 = tgUser(); setLang(detectLang(u0?.language_code)); setupTelegram(); try { tg?.BackButton?.onClick?.(backStep); } catch {}
 if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); if (q.get('sub')) state.sub = q.get('sub'); }   // preview-only hooks used for screenshots
