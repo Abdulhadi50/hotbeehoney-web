@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
-const state = { tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
+const state = { sub: null, tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
 const COIN = 'assets/honey-coin-48.png';
 const coin = () => h('img', { src: COIN, alt: '', width: 20, height: 20 });
 const pts = n => h('span', { class: 'pts' }, '+' + fmtNum(n), coin());
@@ -29,7 +29,7 @@ const TASKICO = kind => { const d = h('div', { class: 'ico' }); d.append(svg(KIN
 
 function nav() {
   const tabs = [...(SHOW_DRAW ? ['draw'] : []), 'leaders', 'home', 'friends', 'profile'];
-  return h('nav', {}, tabs.map(k => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; render(); } }, svg(ICON[k]), t('nav_' + k))));
+  return h('nav', {}, tabs.map(k => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; state.sub = null; render(); } }, svg(ICON[k]), t('nav_' + k))));
 }
 const stateBox = (msg, retry) => h('div', { class: 'state' }, h('div', {}, msg), retry && h('button', { class: 'btn alt mt', onclick: retry }, t('retry')));
 const skeleton = () => h('div', {}, [1, 2, 3].map(() => h('div', { class: 'skeleton' })));
@@ -52,7 +52,7 @@ function home() {
   const jar = h('div', { class: 'slot' }); setTimeout(() => lottie(jar, 'assets/honey-jar-nohelp.lottie.json'), 0);   // the vector group named "help" (baked-in English letters) is removed from this derivative; the original .tgs is kept untouched
   return h('div', {},
     h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('balance')), h('div', { class: 'bal' }, fmtNum(bal('stars')), h('span', { class: 'star' }, '★')), h('div', { class: 'mute' }, t('available')),
-      h('div', { class: 'chip' }, coin(), fmtNum(bal('points')), ' ', t('honey')),
+      h('button', { class: 'chip', style: 'border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer', onclick: () => { state.sub = 'honey'; render(); } }, coin(), fmtNum(bal('points')), ' ', t('honey'), ' ', getLang() === 'ar' ? '‹' : '›'),
       h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: withdrawSheet }, t('withdraw')), h('button', { class: 'btn alt', onclick: historySheet }, t('history')))),
     h('div', { class: 'banner mt' }, jar, h('div', {}, h('b', {}, t('jarTitle')), h('div', { class: 'mute' }, t('jarSub')))),
     h('div', { class: 'card mt row', style: 'align-items:center;opacity:.7' }, h('div', {}, h('b', {}, t('adsTitle')), h('div', { class: 'mute' }, t('adsSub')))),
@@ -134,7 +134,7 @@ function profile() {
   api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.textContent = fmtNum(bal('stars')); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
   return h('div', {}, h('div', { class: 'center' }, avatar({ photo_url: u?.photo_url, name: u?.first_name }, 'lg'), h('div', { style: 'font-size:20px;font-weight:800;margin-top:8px' }, u?.first_name || ''), u?.username && h('div', { class: 'mute', dir: 'ltr' }, '@' + u.username)),
     h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, balEl, h('span', { class: 'mute' }, t('starsBalance'))), h('div', {}, since, h('span', { class: 'mute' }, t('memberSince')))),
-    h('div', { class: 'list mt' }, row(t('promo'), promoSheet), row(t('historyRow'), historySheet), row(t('advertising'), adSheet), row(t('language') + ' · ' + LANGS[getLang()], langSheet), row(t('notifications'), notifSheet)));
+    h('div', { class: 'list mt' }, row(t('promo'), promoSheet), row(t('historyRow'), historySheet), row(t('advertising'), () => { state.sub = 'ads'; render(); }), row(t('language') + ' · ' + LANGS[getLang()], langSheet), row(t('notifications'), notifSheet)));
 }
 
 function langSheet() { sheet(t('language'), close => h('div', { class: 'list' }, Object.entries(LANGS).map(([k, n]) => h('div', { class: 'item', style: 'cursor:pointer', onclick: () => { setLang(k); close(); render(); } }, h('div', { class: 'grow' }, n), getLang() === k && '✓')))); }
@@ -150,23 +150,84 @@ function historySheet() {
     box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(r => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, r.label), h('div', { class: 'mute' }, fmtDate(r.at))), h('b', { style: 'direction:ltr', class: r.acc === 'points' ? 'pts' : '' }, (r.amt > 0 ? '+' : '') + fmtNum(r.amt), r.acc === 'points' ? coin() : ' ★')))));
   }).catch(e => box.replaceChildren(stateBox(t('e_generic'), historySheet)));
 }
-function adSheet() {
-  sheet(t('adTitle'), close => {
+function topUpSheet() {
+  sheet(t('tuTitle'), () => h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, '0', h('span', { class: 'star' }, '★'))),
+    h('div', { class: 'warn mt', style: 'color:var(--mute)' }, t('tuOff')),
+    h('button', { class: 'btn mt', style: 'width:100%', disabled: true }, t('tuStars'))));   // Stars invoice stays inactive until the amount, rate and terms are decided
+}
+function newTaskSheet() {
+  sheet(t('newTask').replace('+ ', ''), close => {
+    const wrap = h('div', {}); let tab = 'channel'; let tl = getLang(); let showTr = false;
+    const TABS = [['channel', 'tabChannel', 'join_channel'], ['link', 'tabLink', 'open_link'], ['bot', 'tabBot', 'start_bot']];
     const langs = Object.keys(LANGS);
-    const title = Object.fromEntries(langs.map(l => [l, h('input', { maxlength: 80, dir: l === 'ar' ? 'rtl' : 'ltr' })]));
-    const desc = Object.fromEntries(langs.map(l => [l, h('textarea', { maxlength: 300, rows: 2, dir: l === 'ar' ? 'rtl' : 'ltr' })]));
-    const f = { kind: h('select', {}, ['join_channel', 'open_link', 'start_bot'].map(k => h('option', { value: k }, t('t_' + k)))), target_url: h('input', { dir: 'ltr', placeholder: 'https://' }), target_chat: h('input', { dir: 'ltr', placeholder: '@name' }), image_url: h('input', { dir: 'ltr', placeholder: 'https://' }) };
-    const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => {
-      const T = Object.fromEntries(langs.map(l => [l, title[l].value.trim()])); const Dd = Object.fromEntries(langs.map(l => [l, desc[l].value.trim()]));
-      if (langs.some(l => !T[l])) { toast(t('adAllLangs')); return; }
-      const anyDesc = langs.some(l => Dd[l]); if (anyDesc && langs.some(l => !Dd[l])) { toast(t('adAllLangs')); return; }
-      b.disabled = true;
-      try { await api.submitTask({ title: T, description: anyDesc ? Dd : null, kind: f.kind.value, target_url: f.target_url.value.trim() || null, target_chat: f.target_chat.value.trim() || null, image_url: f.image_url.value.trim() || null }); toast(t('adSent')); close(); } catch (e) { fail(e); b.disabled = false; } } }, t('adSubmit'));
+    const titleIn = {}, descIn = {}; for (const l of langs) { titleIn[l] = h('input', { maxlength: 80, dir: l === 'ar' ? 'rtl' : 'ltr' }); descIn[l] = h('textarea', { maxlength: 300, rows: 2, dir: l === 'ar' ? 'rtl' : 'ltr' }); }
+    const target = h('input', { dir: 'ltr' }), image = h('input', { dir: 'ltr', placeholder: 'https://' });
     const L = (k, el) => [h('label', {}, k), el];
-    return h('div', {}, h('div', { class: 'mute' }, t('adIntro')), h('div', { class: 'mute' }, t('adAllLangs')),
-      ...langs.flatMap(l => L(t('adTitleLang', { lang: t('lang_' + l) }), title[l])), ...langs.flatMap(l => L(t('adDescLang', { lang: t('lang_' + l) }), desc[l])),
-      ...L(t('adKind'), f.kind), (() => { const n = h('div', { class: 'warn' }, t('adDraftNote')); const sync = () => { n.style.display = f.kind.value === 'join_channel' ? 'none' : ''; }; f.kind.addEventListener('change', sync); sync(); return n; })(), ...L(t('adUrl'), f.target_url), ...L(t('adChat'), f.target_chat), ...L(t('adImage'), f.image_url), b);
+    const draw = () => {
+      target.placeholder = tab === 'channel' ? '@channel' : tab === 'bot' ? 'https://t.me/your_bot' : 'https://';
+      const tabs = h('div', { class: 'tabs' }, TABS.map(([k, lbl]) => h('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; draw(); } }, t(lbl))));
+      const langSel = h('div', { class: 'seg' }, langs.map(l => h('button', { class: tl === l ? 'on' : '', onclick: () => { tl = l; draw(); } }, LANGS[l])));
+      const others = langs.filter(l => l !== tl);
+      const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => {
+        const T = {}, D2 = {}; for (const l of langs) { const v = titleIn[l].value.trim(); if (v) T[l] = v; const d = descIn[l].value.trim(); if (d) D2[l] = d; }
+        if (!T[tl]) { toast(t('adNeedTitle')); titleIn[tl].focus(); return; }
+        const tv = target.value.trim(); if (!tv) { toast(t('e_rejected')); target.focus(); return; }
+        b.disabled = true;
+        try { await api.submitTask({ title_lang: tl, title: T, description: Object.keys(D2).length ? D2 : null, kind: TABS.find(x => x[0] === tab)[2], target_url: tab === 'channel' ? null : tv, target_chat: tab === 'channel' ? tv : null, image_url: image.value.trim() || null }); toast(t('adSent')); close(); } catch (e) { fail(e); b.disabled = false; } } }, t('adCreate'));
+      wrap.replaceChildren(...[tabs,
+        ...L(t(tab === 'channel' ? 'fChannel' : tab === 'bot' ? 'fBotLink' : 'fLink'), target), tab === 'channel' && h('div', { class: 'mute', style: 'margin-top:6px' }, t('fChannelHint')),
+        tab !== 'channel' && h('div', { class: 'warn' }, t('adDraftNote')),
+        ...L(t('fNameLang'), langSel), ...L(t('fName') + ' (' + LANGS[tl] + ')', titleIn[tl]), ...L(t('fDesc'), descIn[tl]),
+        h('button', { class: 'btn alt mt', style: 'width:100%', onclick: () => { showTr = !showTr; draw(); } }, t('fTrans') + (showTr ? ' ▲' : ' ▼')),
+        showTr && h('div', {}, h('div', { class: 'mute', style: 'margin-top:8px' }, t('fTransNote')), ...others.flatMap(l => [...L(t('fName') + ' (' + LANGS[l] + ')', titleIn[l]), ...L(t('fDesc') + ' (' + LANGS[l] + ')', descIn[l])])),
+        ...L(t('adImage'), image),
+        h('div', { class: 'card mt' }, ...[['fPrice', t('notSetYet')], ['fCount', t('notSetYet')], ['total', t('notSetYet')], ['adBalance', '0 ★']].map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'mute' }, t(k)), h('b', {}, v)))),
+        h('div', { class: 'mute', style: 'margin-top:8px' }, t('adReviewNote')), b].filter(Boolean));
+    };
+    draw(); return wrap;
   });
+}
+function adsPage() {
+  return h('div', {}, pageHead(t('advertising')),
+    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, '0', h('span', { class: 'star' }, '★')),
+      h('div', { class: 'row mt' }, h('button', { class: 'btn alt', onclick: topUpSheet }, t('topUp')), h('button', { class: 'btn', onclick: newTaskSheet }, t('newTask')))),
+    h('div', { class: 'mute mt', style: 'padding:0 6px' }, t('adExplain')));
+}
+function pageHead(title) { return h('div', { class: 'phead' }, h('button', { class: 'back', 'aria-label': t('close'), onclick: () => { state.sub = null; render(); } }, getLang() === 'ar' ? '›' : '‹'), h('h2', { style: 'margin:0' }, title)); }
+function honeyPage() {
+  const box = h('div', {}, skeleton());
+  api.ledger().then(l => {
+    const rows = l.filter(x => x.account === 'points');
+    box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(x => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('k_' + x.kind)), h('div', { class: 'mute' }, fmtDate(x.created_at))), h('b', { class: 'pts', style: 'direction:ltr' }, (Number(x.amount) > 0 ? '+' : '') + fmtNum(Number(x.amount)), coin())))));
+  }).catch(() => box.replaceChildren(stateBox(t('e_generic'), render)));
+  const earn = (ico, k, sub, on) => h('div', { class: 'item', style: on ? 'cursor:pointer' : 'opacity:.6', onclick: on }, TASKICO(ico), h('div', { class: 'grow' }, h('b', {}, t(k)), h('div', { class: 'mute' }, t(sub))));
+  return h('div', {}, pageHead(t('honeyTitle')),
+    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('honeyBal')), h('div', { class: 'bal' }, coin2(), fmtNum(bal('points')))),
+    h('h2', {}, t('honeyEarn')), h('div', { class: 'list' }, earn('custom', 'eTask', 'eTaskSub', () => { state.sub = null; state.tab = 'home'; render(); }), earn('partner', 'ePartner', 'ePartnerSub', () => { state.sub = null; state.tab = 'home'; render(); }), earn('open_link', 'eAd', 'eAdSub')),
+    h('h2', {}, t('honeyUse')), h('div', { class: 'list' }, h('div', { class: 'item' }, TASKICO('custom'), h('div', { class: 'grow' }, h('b', {}, t('uTickets')), h('div', { class: 'mute' }, t('uTicketsSub'))))),
+    h('div', { class: 'mute mt', style: 'padding:0 6px' }, t('honeyNote')),
+    h('h2', {}, t('honeyHist')), box);
+}
+const coin2 = () => h('img', { src: COIN, alt: '', width: 36, height: 36, style: 'width:36px;height:36px' });
+
+// Full screen, safe areas and the gap under Telegram's own close and menu buttons.
+function insets() {
+  if (!tg) return;
+  const s = tg.safeAreaInset || {}, c = tg.contentSafeAreaInset || {};
+  const fs = !!tg.isFullscreen; let top = (s.top || 0) + (c.top || 0);
+  if (fs && top < 56) top = 56;                       // fallback when a client reports no content inset: roughly the height of the native control row
+  const r = document.documentElement.style;
+  r.setProperty('--hb-top', top + 'px'); r.setProperty('--hb-gap', (fs ? 18 : 12) + 'px');
+  r.setProperty('--hb-bottom', (s.bottom || 0) + (c.bottom || 0) + 'px'); r.setProperty('--hb-left', (s.left || 0) + (c.left || 0) + 'px'); r.setProperty('--hb-right', (s.right || 0) + (c.right || 0) + 'px');
+}
+function setupTelegram() {
+  if (!tg) return;
+  tg.ready?.(); tg.expand?.();
+  try { tg.setHeaderColor?.('#0d0900'); tg.setBackgroundColor?.('#0d0900'); tg.setBottomBarColor?.('#0d0900'); } catch {}
+  const modern = typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast('8.0') && typeof tg.requestFullscreen === 'function';
+  if (modern && /^(android|ios)/.test(tg.platform || '') && !tg.isFullscreen) { try { tg.requestFullscreen(); } catch {} }   // mobile only; desktop keeps the normal window. If it fails, expand() above is the fallback.
+  for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed', 'viewportChanged']) tg.onEvent?.(ev, insets);
+  insets();
 }
 function withdrawSheet() {
   sheet(t('wTitle'), close => {
@@ -191,11 +252,13 @@ function render() {
   const app = $('#app'); app.replaceChildren(); app.setAttribute('data-ready', '1'); app.removeAttribute('style');
   if (isPreview()) app.append(h('div', { class: 'banner-preview' }, t('preview')));
   if (!tgUser()) { app.append(stateBox(t('openInTelegram'))); return; }
+  if (state.sub) { app.append(state.sub === 'honey' ? honeyPage() : adsPage()); app.append(nav()); try { tg?.BackButton?.show?.(); } catch {} return; }
+  try { tg?.BackButton?.hide?.(); } catch {}
   const v = state.tab === 'home' ? home() : state.tab === 'friends' ? friends() : state.tab === 'profile' ? profile() : null;
   if (v) app.append(v); else if (state.tab === 'draw') app.append(drawScreen()); else app.append(leaders());
   app.append(nav());
 }
-const u0 = tgUser(); setLang(detectLang(u0?.language_code)); tg?.ready?.(); tg?.expand?.();
-if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); }   // preview-only hooks used for screenshots
-render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: adSheet, lang: langSheet, notif: notifSheet }[sh]; if (S) setTimeout(S, 300); }
+const u0 = tgUser(); setLang(detectLang(u0?.language_code)); setupTelegram(); try { tg?.BackButton?.onClick?.(() => { state.sub = null; render(); }); } catch {}
+if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); if (q.get('sub')) state.sub = q.get('sub'); }   // preview-only hooks used for screenshots
+render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: newTaskSheet, lang: langSheet, notif: notifSheet }[sh]; if (S) setTimeout(S, 300); }
 if (u0) { load(); api.drawEnabled().then(v => { if (v !== SHOW_DRAW) { SHOW_DRAW = v; render(); } }); }

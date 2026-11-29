@@ -13,7 +13,7 @@
       window.Telegram = { WebApp: { initData: d, initDataUnsafe: { user: u ? JSON.parse(u) : null }, ready: function () {}, expand: function () {} } };
     } catch (e) {}
   }
-  function go() { if (started) return; started = true; shim(); var s = document.createElement('script'); s.src = 'app.bundle.js?v=3'; s.onerror = function () { show('could not load app.bundle.js'); }; document.body.appendChild(s); }
+  function go() { if (started) return; started = true; shim(); var s = document.createElement('script'); s.src = 'app.bundle.js?v=4'; s.onerror = function () { show('could not load app.bundle.js'); }; document.body.appendChild(s); }
   var sdk = document.createElement('script'); sdk.src = 'https://telegram.org/js/telegram-web-app.js'; sdk.onload = go; sdk.onerror = go; document.head.appendChild(sdk);
   setTimeout(go, 5000);
 })();
