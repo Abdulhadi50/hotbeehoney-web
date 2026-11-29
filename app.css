@@ -30,7 +30,7 @@ nav button.on{color:var(--honey)}
 .linkbox span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:13px}
 .stats{display:grid;grid-template-columns:1fr 1fr}.stats>div{padding:16px;text-align:center}.stats>div+div{border-inline-start:1px solid var(--line)}.stats b{font-size:22px;display:block}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
-.sheet{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px 28px;border:1px solid var(--line)}
+.sheet{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px 28px;border:1px solid var(--line);border-bottom:0}
 .sheet h3{margin:0 0 12px}
 input,select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;margin-top:6px}
 label{display:block;margin-top:12px;font-size:13px;color:var(--mute)}
@@ -74,3 +74,5 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #0a0a0a inset !important;-
 input::placeholder,textarea::placeholder{color:#6b6b6b}
 
 .gold{color:var(--honey,#ffc928);white-space:nowrap}
+.chev{font-size:26px;line-height:1;font-weight:300}
+nav{background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}

@@ -26,7 +26,7 @@ const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/sv
 // The Draw tab appears only when the server flag public_draws_enabled is true (lottery stays OFF until legally and technically activated). The feature is fully implemented behind that flag.
 let SHOW_DRAW = false;
 const KIND_ICON = { join_channel: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5', open_link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1', start_bot: 'M7 8h10a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6a2 2 0 012-2zM12 8V4M9 13h.01M15 13h.01', partner: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', custom: 'M5 12l4 4 10-10' };
-const NOTIFY_READY = false;   // flipped to true only after the notification DB migration and Worker route are live
+const NOTIFY_READY = true;   // flipped to true only after the notification DB migration and Worker route are live
 const starImg = () => h('img', { class: 'stari', src: 'assets/stars-icon-48.png', alt: '' });
 const TASKICO = kind => { const d = h('div', { class: 'ico' }); d.append(svg(KIND_ICON[kind] || KIND_ICON.custom)); return d; };
 
@@ -173,7 +173,7 @@ function friends() {
     h('h2', { style: 'text-align:start' }, t('friends')), flist);
 }
 function profile() {
-  const u = tgUser(); const row = (label, fn) => h('div', { class: 'item', style: 'cursor:pointer', onclick: fn }, h('div', { class: 'grow' }, label), h('span', { class: 'mute' }, getLang() === 'ar' ? '‹' : '›'));
+  const u = tgUser(); const row = (label, fn) => h('div', { class: 'item', style: 'cursor:pointer', onclick: fn }, h('div', { class: 'grow' }, label), h('span', { class: 'mute chev' }, getLang() === 'ar' ? '‹' : '›'));
   const balEl = h('b', {}, '…'), since = h('b', {}, '…');
   api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.textContent = fmtStars(bal('stars')); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
   const sw = h('button', { class: 'switch', role: 'switch', 'aria-checked': 'false', 'aria-label': t('notifNewTasks') });
