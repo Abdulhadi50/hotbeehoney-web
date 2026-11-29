@@ -35,7 +35,7 @@ nav button.on{color:var(--honey)}
 .sheet h3{margin:0 0 12px}
 input,select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;margin-top:6px}
 label{display:block;margin-top:12px;font-size:13px;color:var(--mute)}
-.tabs{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}.tabs button{flex:1;border:0;background:none;color:var(--mute);padding:10px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}.tabs button.on{background:var(--honey);color:#1a1200}
+.tabs{display:flex;background:var(--card2);border-radius:12px;padding:4px;gap:4px}.tabs button{flex:1;border:0;background:none;color:var(--mute);padding:10px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}.tabs button.on{background:none;color:var(--txt)}
 .pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card2)}.pill.approved,.pill.paid{color:var(--ok)}.pill.rejected{color:var(--bad)}
 .state{padding:28px 12px;text-align:center;color:var(--mute)}
 .banner-preview{background:#3a2b00;color:var(--honey);text-align:center;font-size:12px;padding:4px;border-radius:8px;margin-bottom:8px}
@@ -46,7 +46,7 @@ label{display:block;margin-top:12px;font-size:13px;color:var(--mute)}
 .warn{color:var(--bad,#e5484d);font-size:13px;margin:6px 0}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px;margin:8px 0;gap:3px}
 .seg button{flex:1;border:0;background:none;color:var(--mute);padding:9px 6px;border-radius:11px;font:inherit;font-size:13px;font-weight:600}
-.seg button.on{background:var(--honey);color:#1a1200}
+.seg button.on{background:none;color:var(--txt)}
 .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin:14px 0}
 .pod{text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}.pod.p1{padding-bottom:14px}
 .pod .pn{font-weight:700;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pod .pr{font-size:12px;color:var(--honey)}
@@ -65,3 +65,5 @@ details{margin-top:10px}
 .btn.alt,.chip,.tabs{border:1px solid var(--line)}
 .pbox{display:flex;direction:ltr;flex-direction:row-reverse;justify-content:flex-start;align-items:center;gap:14px;margin:6px 0}.pname{min-width:0}.pn{font-size:20px;font-weight:800;overflow-wrap:anywhere}
 .switch{flex:none;width:50px;height:30px;border-radius:99px;border:1px solid var(--line);background:#121212;position:relative;cursor:pointer;padding:0;transition:background .2s}.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#bbb;transition:transform .2s,background .2s}.switch.on{background:var(--honey);border-color:var(--honey)}.switch.on::after{transform:translateX(20px);background:#1a1200}.switch:disabled{opacity:.6}
+.tabs,.seg{position:relative}.tabs>button,.seg>button{position:relative;z-index:1}.segpill{position:absolute;left:0;top:0;border-radius:9px;background:#2a2a2a;transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s;pointer-events:none;z-index:0}
+.stari{width:1em;height:1em;vertical-align:-.12em;object-fit:contain;display:inline-block;margin-inline-start:4px}.bal .stari{width:34px;height:34px;margin:0}.item .stari,.kv .stari{width:16px;height:16px}
