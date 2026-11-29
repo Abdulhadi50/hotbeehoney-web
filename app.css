@@ -67,3 +67,8 @@ details{margin-top:10px}
 .tabs,.seg{position:relative}.tabs>button,.seg>button{position:relative;z-index:1}.segpill{position:absolute;left:0;top:0;border-radius:9px;background:#2a2a2a;transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s;pointer-events:none;z-index:0}
 .stari{width:1em;height:1em;vertical-align:-.12em;object-fit:contain;display:inline-block;margin-inline-start:4px}.bal .stari{width:34px;height:34px;margin:0}.item .stari,.kv .stari{width:16px;height:16px}
 .pbox .av.lg{margin:0;flex:none}.pbox .pname{text-align:right}.pbox .pname .mute{text-align:right!important}
+/* inputs: thin calm neutral outline in every state, no yellow or double ring */
+input,select,textarea{border:1px solid #262626;outline:none !important;box-shadow:none !important;-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus,input:focus-visible,select:focus-visible,textarea:focus-visible{border:1px solid #5a5a5a;outline:none !important;box-shadow:none !important}
+input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #0a0a0a inset !important;-webkit-text-fill-color:#fff}
+input::placeholder,textarea::placeholder{color:#6b6b6b}
