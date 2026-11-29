@@ -1,6 +1,7 @@
 import { t, setLang, getLang, detectLang, LANGS, errKey, fmtNum, fmtStars, fmtDate } from './i18n.js';
 import { api, tg, tgUser, isPreview } from './api.js';
 import { CONFIG } from './config.js';
+import { TonConnectUI } from '@tonconnect/ui';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
@@ -194,13 +195,27 @@ function historySheet() {
     box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(r => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, r.label), h('div', { class: 'mute' }, fmtDate(r.at))), h('b', { style: 'direction:ltr', class: r.acc === 'points' ? 'pts' : '' }, (r.amt > 0 ? '+' : '') + (r.acc === 'points' ? fmtNum(r.amt) : fmtStars(r.amt)), r.acc === 'points' ? coin() : starImg())))));
   }).catch(e => box.replaceChildren(stateBox(t('e_generic'), historySheet)));
 }
+let tonUI = null;   // TON Connect: connection only. No sendTransaction anywhere, the wallet address is not stored or sent to our server.
+function getTon() {
+  if (tonUI) return tonUI;
+  try { tonUI = new TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href).href, uiPreferences: { theme: 'DARK', twaReturnUrl: 'https://t.me/hotbeehoneybot' } }); } catch { tonUI = null; }
+  return tonUI;
+}
+const shortAddr = a => (a || '').length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : (a || '');
 function topUpSheet() {
-  popup(t('tuTitle'), () => h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, fmtStars(0), starImg())),
+  const walletBox = h('div', { class: 'mt' });
+  const paint = () => {
+    const ui = getTon(); const acc = ui && ui.account;
+    walletBox.replaceChildren(acc
+      ? h('div', {}, h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('tuConnected')), h('div', { class: 'mute', dir: 'ltr' }, shortAddr(acc.address))), h('button', { class: 'btn alt', style: 'padding:8px 12px', onclick: async () => { try { await ui.disconnect(); } catch {} paint(); } }, t('tuDisconnect'))))
+      : h('button', { class: 'btn', style: 'width:100%', onclick: async () => { const u = getTon(); if (!u) return toast(t('tuWalletErr')); try { await u.openModal(); } catch { toast(t('tuWalletErr')); } } }, t('tuConnect')));
+  };
+  popup(t('tuTitle'), () => { const u = getTon(); if (u) u.onStatusChange(() => paint()); paint(); return h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, fmtStars(0), starImg())),
     h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
-    h('button', { class: 'btn mt', style: 'width:100%', disabled: true }, t('tuConnect')),
+    walletBox,
     h('div', { class: 'mute', style: 'margin-top:8px' }, t('tuTonNote')),
     h('div', { class: 'mute mt' }, t('tuOff')),
-    h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuStars'))));   // inactive: no receiving wallet, rate or minimum is approved; no TON Connect SDK is loaded
+    h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuStars'))); });   // payment inactive: no receiving wallet, rate or minimum is approved
 }
 function newTaskSheet() {
   popup(t('newTask').replace('+ ', ''), close => {
