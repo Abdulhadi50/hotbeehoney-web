@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 
 const $ = s => document.querySelector(s);
 const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
-const state = { sub: null, tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
+const state = { page: null, sub: null, tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
 const COIN = 'assets/honey-coin-48.png';
 const coin = () => h('img', { src: COIN, alt: '', width: 20, height: 20 });
 const pts = n => h('span', { class: 'pts' }, '+' + fmtNum(n), coin());
@@ -29,19 +29,16 @@ const TASKICO = kind => { const d = h('div', { class: 'ico' }); d.append(svg(KIN
 
 function nav() {
   const tabs = [...(SHOW_DRAW ? ['draw'] : []), 'leaders', 'home', 'friends', 'profile'];
-  return h('nav', {}, tabs.map(k => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; state.sub = null; render(); } }, svg(ICON[k]), t('nav_' + k))));
+  return h('nav', {}, tabs.map(k => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; state.sub = null; state.page = null; render(); } }, svg(ICON[k]), t('nav_' + k))));
 }
 const stateBox = (msg, retry) => h('div', { class: 'state' }, h('div', {}, msg), retry && h('button', { class: 'btn alt mt', onclick: retry }, t('retry')));
 const skeleton = () => h('div', {}, [1, 2, 3].map(() => h('div', { class: 'skeleton' })));
 const bal = a => Number((state.bal || []).find(x => x.account === a)?.balance || 0);
 
-function sheet(title, body) {
-  const root = $('#sheet-root'); const close = () => { root.replaceChildren(); updateBack(); };
-  root.replaceChildren(h('div', { class: 'sheet-bg', onclick: e => e.target.classList.contains('sheet-bg') && close() }, h('div', { class: 'sheet', role: 'dialog' }, h('h3', {}, title), body(close), h('button', { class: 'btn alt mt', style: 'width:100%', onclick: close }, t('close')))));
-  updateBack();
-}
-function backStep() { const root = $('#sheet-root'); if (root && root.firstChild) { root.replaceChildren(); updateBack(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
-function updateBack() { const b = tg?.BackButton; if (!b) return; const need = !!($('#sheet-root')?.firstChild || state.sub || state.tab !== 'home'); try { need ? b.show() : b.hide(); } catch {} }
+// Every former modal is now a full page: it shows under the native Telegram Back button and Back returns one step.
+function sheet(title, body) { state.page = { title, body }; render(); window.scrollTo(0, 0); }
+function backStep() { if (state.page) { state.page = null; render(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
+function updateBack() { const b = tg?.BackButton; if (!b) return; const need = !!(state.page || state.sub || state.tab !== 'home'); try { need ? b.show() : b.hide(); } catch {} }
 
 async function load() {
   try { const [b, tk, dn] = await Promise.all([api.balances(), api.tasks(), api.done()]); state.bal = b; state.tasks = tk; state.done = new Set(dn); state.err = null; }
@@ -196,7 +193,7 @@ function adsPage() {
       h('div', { class: 'row mt' }, h('button', { class: 'btn alt', onclick: topUpSheet }, t('topUp')), h('button', { class: 'btn', onclick: newTaskSheet }, t('newTask')))),
     h('div', { class: 'mute mt', style: 'padding:0 6px' }, t('adExplain')));
 }
-function pageHead(title) { return h('div', { class: 'phead' }, h('button', { class: 'back' + (tg?.BackButton ? ' native' : ''), 'aria-label': t('close'), onclick: () => { state.sub = null; render(); } }, getLang() === 'ar' ? '›' : '‹'), h('h2', { style: 'margin:0' }, title)); }
+function pageHead(title) { return h('div', { class: 'phead' }, h('button', { class: 'back' + (tg?.BackButton ? ' native' : ''), 'aria-label': t('close'), onclick: backStep }, getLang() === 'ar' ? '›' : '‹'), h('h2', { style: 'margin:0' }, title)); }
 function honeyPage() {
   const box = h('div', {}, skeleton());
   api.ledger().then(l => {
@@ -255,6 +252,7 @@ function render() {
   const app = $('#app'); app.replaceChildren(); app.setAttribute('data-ready', '1'); app.removeAttribute('style');
   if (isPreview()) app.append(h('div', { class: 'banner-preview' }, t('preview')));
   if (!tgUser()) { app.append(stateBox(t('openInTelegram'))); return; }
+  if (state.page) { const close = () => { state.page = null; render(); }; app.append(pageHead(state.page.title), state.page.body(close)); app.append(nav()); updateBack(); return; }
   if (state.sub) { app.append(state.sub === 'honey' ? honeyPage() : adsPage()); app.append(nav()); updateBack(); return; }
   const v = state.tab === 'home' ? home() : state.tab === 'friends' ? friends() : state.tab === 'profile' ? profile() : null;
   if (v) app.append(v); else if (state.tab === 'draw') app.append(drawScreen()); else app.append(leaders());
