@@ -118,7 +118,7 @@ async function doTask(k, btn) {
 const LB = { metric: 'referral', period: 'week' };
 const avatar = (r, cls = '') => {
   const ini = () => h('div', { class: 'av ph ' + cls }, (r.name || '?').slice(0, 1).toUpperCase());
-  if (!r.photo_url) return ini();
+  if (!r.photo_url || /\.svg(\?|$)/i.test(r.photo_url)) return ini();   // Telegram sends an .svg placeholder when the user has no photo: it renders blank, so show the initial instead
   const img = h('img', { class: 'av ' + cls, src: r.photo_url, alt: '', referrerpolicy: 'no-referrer' });
   img.addEventListener('error', () => img.replaceWith(ini()));
   return img;
