@@ -203,9 +203,16 @@ function historySheet() {
 let tonUI = null;   // TON Connect: connection only. No sendTransaction anywhere, the wallet address is not stored or sent to our server.
 function getTon() {
   if (tonUI) return tonUI;
-  try { tonUI = new TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href).href, uiPreferences: { theme: 'DARK', twaReturnUrl: 'https://t.me/hotbeehoneybot' } }); } catch { tonUI = null; }
+  try {
+    tonUI = new TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href).href, uiPreferences: { theme: 'DARK', twaReturnUrl: 'https://t.me/hotbeehoneybot' } });
+    // One listener for the whole app session: when the wallet answers, close the modal (it can stay on its loading screen after the app is resumed) and repaint every open view.
+    tonUI.onStatusChange(w => { if (w) { try { tonUI.closeModal(); } catch {} } tonPaints.forEach(f => { try { f(); } catch {} }); });
+    // Coming back from the wallet app: ask the SDK to re-read the saved session and reopen its bridge connection.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tonUI) { try { tonUI.connector.restoreConnection(); } catch {} } });
+  } catch { tonUI = null; }
   return tonUI;
 }
+const tonPaints = new Set();
 const shortAddr = a => (a || '').length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : (a || '');
 const STARS_TOPUP_READY = false;   // flipped only after the Worker flag STARS_TOPUP=on is set and a live invoice has been verified
 let topTab = 'ton';
@@ -227,7 +234,7 @@ function topUpSheet() {
             ? h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('tuConnected')), h('div', { class: 'mute', dir: 'ltr' }, shortAddr(acc.address))), h('button', { class: 'btn alt', style: 'padding:8px 12px', onclick: async () => { try { await ui.disconnect(); } catch {} paint(); } }, t('tuDisconnect')))
             : h('button', { class: 'btn', style: 'width:100%', onclick: async () => { const u = getTon(); if (!u) return toast(t('tuWalletErr')); try { await u.openModal(); } catch { toast(t('tuWalletErr')); } } }, t('tuConnect')));
         };
-        const u = getTon(); if (u) u.onStatusChange(() => paint()); paint();
+        getTon(); tonPaints.add(paint); paint();
         details = h('div', {}, h('div', { class: 'mute mt' }, t('tuTonNote')), walletBox,
           h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
           h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuTopBtn')), h('div', { class: 'mute mt' }, t('tuOff')));
@@ -372,5 +379,6 @@ function render() {
 const u0 = tgUser(); setLang(detectLang(u0?.language_code)); setupTelegram(); try { tg?.BackButton?.onClick?.(backStep); } catch {}
 { const q = new URLSearchParams(location.search); if (['friends', 'leaders', 'profile'].includes(q.get('tab'))) state.tab = q.get('tab'); }
 if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); if (q.get('sub')) state.sub = q.get('sub'); }   // preview-only hooks used for screenshots
+if (!isPreview()) setTimeout(getTon, 0);   // start TON Connect early so a saved wallet session is restored before the user opens Top up
 render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: newTaskSheet, lang: langSheet, notif: notifSheet, topup: topUpSheet }[sh]; if (S) setTimeout(S, 300); }
 if (u0) { load(); api.drawEnabled().then(v => { if (v !== SHOW_DRAW) { SHOW_DRAW = v; render(); } }); }
