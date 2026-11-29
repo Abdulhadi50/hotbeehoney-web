@@ -29,7 +29,7 @@ const _c = new Map();
 const memo = (k, fn) => { if (_c.has(k)) return _c.get(k); const p = Promise.resolve().then(fn).catch(e => { _c.delete(k); throw e; }); _c.set(k, p); return p; };
 export const api = {
   async balances() { return isPreview() ? P.balances : read('my_balances?select=account,balance'); },
-  async tasks() { return memo('tasks', async () => { return isPreview() ? P.tasks : read('tasks?select=id,kind,title,title_i18n,description,description_i18n,reward,image_url,target_url,target_chat&active=eq.true&order=created_at.desc');  }); },
+  async tasks() { return memo('tasks', async () => { return isPreview() ? P.tasks : read('tasks?select=id,kind,title,title_i18n,description,description_i18n,reward,reward_account,image_url,target_url,target_chat&active=eq.true&order=created_at.desc');  }); },
   async done() { return memo('done', async () => { return isPreview() ? [] : (await read('task_completions?select=task_id')).map(x => x.task_id);  }); },
   async ledger() { return memo('ledger', async () => { return isPreview() ? P.ledger : read('ledger?select=id,account,amount,kind,created_at&order=id.desc&limit=100');  }); },
   async withdrawals() { return memo('withdrawals', async () => { return isPreview() ? [] : read('withdrawals?select=id,payout_method,settlement_amount,stars_held,status,created_at&order=created_at.desc&limit=50');  }); },

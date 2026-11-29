@@ -9,6 +9,7 @@ const state = { popup: false, page: null, sub: null, tab: 'home', bal: null, tas
 const COIN = 'assets/honey-coin-48.png';
 const coin = () => h('img', { src: COIN, alt: '', width: 20, height: 20 });
 const pts = n => h('span', { class: 'pts' }, '+' + fmtNum(n), coin());
+const rewardOf = k => k.reward_account === 'stars' ? h('span', { class: 'pts' }, '+' + fmtStars(k.reward), starImg()) : pts(k.reward);   // admin picks Honey or Stars per task
 const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
 const fail = e => toast(t(e?.status === 0 ? 'e_network' : e?.status === 401 ? 'e_auth' : errKey(e?.message)));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -87,7 +88,7 @@ function tasksList() {
     const done = state.done.has(k.id);
     return h('div', { class: 'item', style: 'cursor:pointer', onclick: () => taskPopup(k) }, k.image_url ? h('img', { class: 'ico', src: k.image_url, alt: '', loading: 'lazy' }) : TASKICO(k.kind),
       h('div', { class: 'grow' }, h('div', { class: 'ttl' }, text(k, 'title') || t('t_' + k.kind)), h('div', { class: 'mute' }, t('t_' + k.kind))),
-      h('div', {}, pts(k.reward)),
+      h('div', {}, rewardOf(k)),
       h('button', { class: 'btn alt', style: 'padding:8px 12px', disabled: done, onclick: ev => { ev.stopPropagation(); taskPopup(k); } }, done ? t('done') : t('go')));
   }));
 }
@@ -104,7 +105,7 @@ function taskPopup(k) {   // Home task detail: a bottom sheet (not a page). Clai
     return h('div', { class: 'tpop' },
       k.image_url ? h('img', { class: 'timg', src: k.image_url, alt: '' }) : h('div', { class: 'timg ph' }, svg(KIND_ICON[k.kind] || KIND_ICON.custom)),
       h('h3', {}, text(k, 'title') || t('t_' + k.kind)), h('div', { class: 'mute' }, t('t_' + k.kind)),
-      h('div', { class: 'treward' }, '+', pts(k.reward)),
+      h('div', { class: 'treward' }, rewardOf(k)),
       h('div', { class: 'mute', style: 'margin:10px 0 16px' }, t('taskHow')), open, h('div', { style: 'height:8px' }), claim);
   }, true);
 }
@@ -205,12 +206,6 @@ function getTon() {
   if (tonUI) return tonUI;
   try {
     tonUI = new TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href).href, uiPreferences: { theme: 'DARK' }, actionsConfiguration: { twaReturnUrl: 'https://t.me/hotbeehoneybot', returnStrategy: 'back' } });   // twaReturnUrl belongs in actionsConfiguration (the SDK ignores it under uiPreferences)
-    // TEMPORARY diagnostic strip: enumerated codes and seconds only. No address, no session data, nothing leaves the device.
-    const t0 = Date.now(); const dbg = tonDbg; const mark = k => { dbg.last = k; dbg.at = Math.round((Date.now() - t0) / 1000); tonPaints.forEach(f => { try { f(); } catch {} }); };
-    try { tonUI.onModalStateChange(m => { dbg.modal = m.status + (m.closeReason ? ':' + m.closeReason : ''); mark('modal'); }); } catch {}
-    try { tonUI.connector.onStatusChange(w => { dbg.status = w ? 'connected' : 'none'; mark('status'); }, e => { dbg.err = String((e && e.constructor && e.constructor.name) || 'Error').slice(0, 40); mark('error'); }); } catch {}
-    try { tonUI.connectionRestored.then(ok => { dbg.restored = ok ? 'yes' : 'no'; mark('restored'); }); } catch {}
-    document.addEventListener('visibilitychange', () => { dbg.vis = document.visibilityState; mark('vis'); });
     // One listener for the whole app session: when the wallet answers, close the modal (it can stay on its loading screen after the app is resumed) and repaint every open view.
     tonUI.onStatusChange(w => { if (w) { try { tonUI.closeModal(); } catch {} } tonPaints.forEach(f => { try { f(); } catch {} }); });
     // Coming back from the wallet app: ask the SDK to re-read the saved session and reopen its bridge connection.
@@ -219,7 +214,6 @@ function getTon() {
   return tonUI;
 }
 const tonPaints = new Set();
-const tonDbg = { modal: '-', status: '-', restored: '-', vis: '-', last: '-', at: 0, err: '-' };
 const shortAddr = a => (a || '').length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : (a || '');
 const STARS_TOPUP_READY = false;   // flipped only after the Worker flag STARS_TOPUP=on is set and a live invoice has been verified
 let topTab = 'ton';
@@ -242,9 +236,7 @@ function topUpSheet() {
             : h('button', { class: 'btn', style: 'width:100%', onclick: async () => { const u = getTon(); if (!u) return toast(t('tuWalletErr')); try { await u.openModal(); } catch { toast(t('tuWalletErr')); } } }, t('tuConnect')));
         };
         getTon(); tonPaints.add(paint); paint();
-        const dbgBox = h('div', { class: 'mute mt', dir: 'ltr', style: 'font-size:11px;word-break:break-all' });
-        const dbgPaint = () => { dbgBox.textContent = `diag v29 | modal=${tonDbg.modal} status=${tonDbg.status} restored=${tonDbg.restored} vis=${tonDbg.vis} last=${tonDbg.last}@${tonDbg.at}s err=${tonDbg.err}`; }; dbgPaint(); tonPaints.add(dbgPaint);
-        details = h('div', {}, h('div', { class: 'mute mt' }, t('tuTonNote')), walletBox, dbgBox,
+        details = h('div', {}, h('div', { class: 'mute mt' }, t('tuTonNote')), walletBox,
           h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
           h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuTopBtn')), h('div', { class: 'mute mt' }, t('tuOff')));
       } else {
