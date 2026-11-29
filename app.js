@@ -262,7 +262,7 @@ function insets() {
 function setupTelegram() {
   if (!tg) return;
   tg.ready?.(); tg.expand?.();
-  try { tg.setHeaderColor?.('#0d0900'); tg.setBackgroundColor?.('#0d0900'); tg.setBottomBarColor?.('#0d0900'); } catch {}
+  try { tg.setHeaderColor?.('#000000'); tg.setBackgroundColor?.('#000000'); tg.setBottomBarColor?.('#000000'); } catch {}
   const modern = typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast('8.0') && typeof tg.requestFullscreen === 'function';
   if (modern && /^(android|ios)/.test(tg.platform || '') && !tg.isFullscreen) { try { tg.requestFullscreen(); } catch {} }   // mobile only; desktop keeps the normal window. If it fails, expand() above is the fallback.
   for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed', 'viewportChanged']) tg.onEvent?.(ev, insets);

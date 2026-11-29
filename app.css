@@ -1,7 +1,7 @@
 @font-face{font-family:"Noto Sans Arabic";font-weight:100 900;font-display:swap;src:url(fonts/noto-sans-arabic-arabic-wght-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
-:root{--bg:#0d0900;--card:#17110a;--card2:#201810;--line:#2c2214;--honey:#ffc928;--honey2:#ff9f0a;--txt:#fff7e6;--mute:#a8957a;--ok:#5ad17a;--bad:#ff6b5e;--r:18px}
+:root{--bg:#000000;--card:#050505;--card2:#151210;--line:#2a2418;--honey:#ffc928;--honey2:#ff9f0a;--txt:#fff7e6;--mute:#a8957a;--ok:#5ad17a;--bad:#ff6b5e;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#3a2606 0%,var(--bg) 55%) fixed;color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Sans",sans-serif}
+html,body{margin:0;background:#000;color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","Noto Sans",sans-serif}
 #app{max-width:480px;margin:0 auto;padding:calc(var(--hb-top,0px) + var(--hb-gap,12px)) calc(12px + var(--hb-right,0px)) calc(130px + var(--hb-bottom,0px)) calc(12px + var(--hb-left,0px))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .center{text-align:center}.mute{color:var(--mute);font-size:13px}
@@ -22,7 +22,7 @@ html,body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#3a2606 0%,va
 .item .ico svg{width:22px;height:22px;stroke:var(--honey);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pts{display:inline-flex;gap:4px;align-items:center;font-weight:800;color:var(--honey)}
 h2{font-size:18px;margin:18px 4px 8px}
-nav{position:fixed;bottom:calc(10px + var(--hb-bottom,0px));left:50%;transform:translateX(-50%);width:min(456px,calc(100% - 24px));display:flex;background:rgba(23,17,10,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:30px;padding:6px}
+nav{position:fixed;bottom:calc(10px + var(--hb-bottom,0px));left:50%;transform:translateX(-50%);width:min(456px,calc(100% - 24px));display:flex;background:rgba(0,0,0,.92);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:30px;padding:6px}
 nav{position:fixed}nav .navpill{position:absolute;top:6px;left:0;border-radius:24px;background:var(--card2);transition:transform .32s cubic-bezier(.4,0,.2,1),width .32s;pointer-events:none}nav button{position:relative;z-index:1;flex:1;border:0;background:none;color:var(--mute);font:inherit;font-size:11px;padding:8px 2px;border-radius:24px;display:grid;gap:2px;justify-items:center;cursor:pointer}
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--honey)}
