@@ -1,4 +1,4 @@
-import { t, setLang, getLang, detectLang, LANGS, errKey, fmtNum, fmtDate } from './i18n.js';
+import { t, setLang, getLang, detectLang, LANGS, errKey, fmtNum, fmtStars, fmtDate } from './i18n.js';
 import { api, tg, tgUser, isPreview } from './api.js';
 import { CONFIG } from './config.js';
 
@@ -70,7 +70,7 @@ function home() {
   if (!state.bal) return skeleton();
   const jar = h('div', { class: 'slot' }); setTimeout(() => lottie(jar, 'assets/honey-jar-nohelp.lottie.json'), 0);   // the vector group named "help" (baked-in English letters) is removed from this derivative; the original .tgs is kept untouched
   return h('div', {},
-    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('balance')), h('div', { class: 'bal' }, fmtNum(bal('stars')), h('span', { class: 'star' }, '★')), h('div', { class: 'mute' }, t('available')),
+    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('balance')), h('div', { class: 'bal' }, fmtStars(bal('stars')), h('span', { class: 'star' }, '★')), h('div', { class: 'mute' }, t('available')),
       h('button', { class: 'chip', style: 'border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer', onclick: () => { state.sub = 'honey'; render(); } }, coin(), fmtNum(bal('points')), ' ', t('honey'), ' ', getLang() === 'ar' ? '‹' : '›'),
       h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: withdrawSheet }, t('withdraw')), h('button', { class: 'btn alt', onclick: historySheet }, t('history')))),
     h('div', { class: 'banner mt' }, jar, h('div', {}, h('b', {}, t('jarTitle')), h('div', { class: 'mute' }, t('jarSub')))),
@@ -144,7 +144,7 @@ function drawScreen() {
     const qty = h('input', { type: 'number', min: 1, step: 1, value: 1, inputmode: 'numeric', dir: 'ltr' });
     const row = (k, v) => h('div', { class: 'item' }, h('div', { class: 'grow' }, k), h('b', {}, v));
     box.replaceChildren(h('div', { class: 'card center' }, h('div', { style: 'font-size:20px;font-weight:800' }, t('drawTitle'))),
-      h('div', { class: 'list mt' }, row(t('drawTicketPrice'), price), row(t('drawPrize'), d.prize_stars == null ? t('notSet') : fmtNum(d.prize_stars) + ' ★'), row(t('drawWinners'), d.winners_count == null ? t('notSet') : fmtNum(d.winners_count)), row(t('drawCloses'), d.closes_at ? fmtDate(d.closes_at) : t('notSet')), row(t('drawMyTickets'), fmtNum(d.my))),
+      h('div', { class: 'list mt' }, row(t('drawTicketPrice'), price), row(t('drawPrize'), d.prize_stars == null ? t('notSet') : fmtStars(d.prize_stars) + ' ★'), row(t('drawWinners'), d.winners_count == null ? t('notSet') : fmtNum(d.winners_count)), row(t('drawCloses'), d.closes_at ? fmtDate(d.closes_at) : t('notSet')), row(t('drawMyTickets'), fmtNum(d.my))),
       h('label', {}, t('drawQty')), qty,
       h('button', { class: 'btn mt', style: 'width:100%', disabled: d.ticket_price_points == null, onclick: async e => { e.currentTarget.disabled = true; try { await api.buyTickets(d.id, Number(qty.value)); toast(t('drawBought')); load(); render(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('drawBuy')));
   }).catch(() => box.replaceChildren(stateBox(t('drawOff'))));
@@ -155,7 +155,7 @@ function friends() {
   const u = tgUser(); const link = `https://t.me/${CONFIG.BOT_USERNAME}?start=ref_${u?.id ?? ''}`;
   const hero = h('div', { class: 'hero' }); setTimeout(() => lottie(hero, 'assets/friends-hero.lottie.json', [64, 233]), 0);
   const inv = h('b', {}, '…'), earn = h('b', {}, '…');
-  api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.textContent = fmtNum(r.earned); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
+  api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.textContent = fmtStars(r.earned); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
   return h('div', { class: 'center' }, hero, h('h2', { style: 'text-align:center;font-size:24px' }, t('inviteTitle')), h('div', { class: 'mute' }, t('inviteSub')),
     h('div', { class: 'linkbox mt' }, h('button', { class: 'btn alt', style: 'padding:10px', onclick: async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { fail(); } } }, t('copy')), h('span', {}, link.replace('https://', ''))),
     h('button', { class: 'btn mt', style: 'width:100%', onclick: () => { const u2 = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('shareText'))}`; tg?.openTelegramLink ? tg.openTelegramLink(u2) : window.open(u2, '_blank', 'noopener'); } }, t('invite')),
@@ -167,10 +167,16 @@ function friends() {
 function profile() {
   const u = tgUser(); const row = (label, fn) => h('div', { class: 'item', style: 'cursor:pointer', onclick: fn }, h('div', { class: 'grow' }, label), h('span', { class: 'mute' }, getLang() === 'ar' ? '‹' : '›'));
   const balEl = h('b', {}, '…'), since = h('b', {}, '…');
-  api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.textContent = fmtNum(bal('stars')); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
-  return h('div', {}, h('div', { class: 'center' }, avatar({ photo_url: u?.photo_url, name: u?.first_name }, 'lg'), h('div', { style: 'font-size:20px;font-weight:800;margin-top:8px' }, u?.first_name || ''), u?.username && h('div', { class: 'mute', dir: 'ltr' }, '@' + u.username)),
+  api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.textContent = fmtStars(bal('stars')); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
+  const sw = h('button', { class: 'switch', role: 'switch', 'aria-checked': 'false', 'aria-label': t('notifNewTasks') });
+  const setSw = on => { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); };
+  api.notify().then(setSw).catch(() => {});
+  sw.onclick = async () => { const next = !sw.classList.contains('on'); setSw(next); sw.disabled = true; try { setSw(await api.notify(next)); } catch (e) { setSw(!next); fail(e); } sw.disabled = false; };
+  const dir = document.documentElement.dir;
+  return h('div', {}, h('div', { class: 'pbox' }, avatar({ photo_url: u?.photo_url, name: u?.first_name }, 'lg'), h('div', { class: 'pname', dir }, h('div', { class: 'pn' }, u?.first_name || ''), u?.username && h('div', { class: 'mute', dir: 'ltr', style: 'text-align:' + (dir === 'rtl' ? 'right' : 'left') }, '@' + u.username))),
     h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, balEl, h('span', { class: 'mute' }, t('starsBalance'))), h('div', {}, since, h('span', { class: 'mute' }, t('memberSince')))),
-    h('div', { class: 'list mt' }, row(t('promo'), promoSheet), row(t('historyRow'), historySheet), row(t('advertising'), () => { state.sub = 'ads'; render(); }), row(t('language') + ' · ' + LANGS[getLang()], langSheet), row(t('notifications'), notifSheet)));
+    h('div', { class: 'list mt' }, row(t('promo'), promoSheet), row(t('historyRow'), historySheet), row(t('advertising'), () => { state.sub = 'ads'; render(); }), row(t('language') + ' · ' + LANGS[getLang()], langSheet)),
+    h('h2', {}, t('notifications')), h('div', { class: 'list' }, h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('notifNewTasks')), h('div', { class: 'mute' }, t('notifNewTasksSub'))), sw)));
 }
 
 function langSheet() { sheet(t('language'), close => h('div', { class: 'list' }, Object.entries(LANGS).map(([k, n]) => h('div', { class: 'item', style: 'cursor:pointer', onclick: () => { setLang(k); close(); render(); } }, h('div', { class: 'grow' }, n), getLang() === k && '✓')))); }
@@ -183,11 +189,11 @@ function historySheet() {
   sheet(t('history'), () => box);
   Promise.all([api.ledger(), api.withdrawals()]).then(([l, w]) => {
     const rows = [...l.map(x => ({ at: x.created_at, label: t('k_' + x.kind), amt: Number(x.amount), acc: x.account })), ...w.map(x => ({ at: x.created_at, label: t('wTitle') + ' · ' + t('s_' + x.status), amt: -Number(x.stars_held), acc: 'stars', st: x.status }))].sort((a, b) => new Date(b.at) - new Date(a.at));
-    box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(r => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, r.label), h('div', { class: 'mute' }, fmtDate(r.at))), h('b', { style: 'direction:ltr', class: r.acc === 'points' ? 'pts' : '' }, (r.amt > 0 ? '+' : '') + fmtNum(r.amt), r.acc === 'points' ? coin() : ' ★')))));
+    box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(r => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, r.label), h('div', { class: 'mute' }, fmtDate(r.at))), h('b', { style: 'direction:ltr', class: r.acc === 'points' ? 'pts' : '' }, (r.amt > 0 ? '+' : '') + (r.acc === 'points' ? fmtNum(r.amt) : fmtStars(r.amt)), r.acc === 'points' ? coin() : ' ★')))));
   }).catch(e => box.replaceChildren(stateBox(t('e_generic'), historySheet)));
 }
 function topUpSheet() {
-  popup(t('tuTitle'), () => h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, '0', h('span', { class: 'star' }, '★'))),
+  popup(t('tuTitle'), () => h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, fmtStars(0), h('span', { class: 'star' }, '★'))),
     h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
     h('button', { class: 'btn mt', style: 'width:100%', disabled: true }, t('tuConnect')),
     h('div', { class: 'mute', style: 'margin-top:8px' }, t('tuTonNote')),
@@ -220,7 +226,7 @@ function newTaskSheet() {
         h('button', { class: 'btn alt mt', style: 'width:100%', onclick: () => { showTr = !showTr; draw(); } }, t('fTrans') + (showTr ? ' ▲' : ' ▼')),
         showTr && h('div', {}, h('div', { class: 'mute', style: 'margin-top:8px' }, t('fTransNote')), ...others.flatMap(l => [...L(t('fName') + ' (' + LANGS[l] + ')', titleIn[l]), ...L(t('fDesc') + ' (' + LANGS[l] + ')', descIn[l])])),
         ...L(t('adImage'), image),
-        h('div', { class: 'card mt' }, ...[['fPrice', t('notSetYet')], ['fCount', t('notSetYet')], ['total', t('notSetYet')], ['adBalance', '0 ★']].map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'mute' }, t(k)), h('b', {}, v)))),
+        h('div', { class: 'card mt' }, ...[['fPrice', t('notSetYet')], ['fCount', t('notSetYet')], ['total', t('notSetYet')], ['adBalance', fmtStars(0) + ' ★']].map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'mute' }, t(k)), h('b', {}, v)))),
         h('div', { class: 'mute', style: 'margin-top:8px' }, t('adReviewNote')), b].filter(Boolean));
     };
     draw(); return wrap;
@@ -228,7 +234,7 @@ function newTaskSheet() {
 }
 function adsPage() {
   return h('div', {}, pageHead(t('advertising')),
-    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, '0', h('span', { class: 'star' }, '★')),
+    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, fmtStars(0), h('span', { class: 'star' }, '★')),
       h('div', { class: 'row mt' }, h('button', { class: 'btn alt', onclick: topUpSheet }, t('topUp')), h('button', { class: 'btn', onclick: newTaskSheet }, t('newTask')))),
     h('div', { class: 'mute mt', style: 'padding:0 6px' }, t('adExplain')));
 }

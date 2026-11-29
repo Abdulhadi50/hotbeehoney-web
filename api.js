@@ -42,6 +42,7 @@ export const api = {
   async promo(code) { if (isPreview()) throw new ApiError('code unavailable', 400); return worker('/api/promo', { code }); },
   async withdrawStars(amount) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/withdraw', { method: 'stars', amount, idempotency_key: uid() }); },
   async quote(method, units) { if (isPreview()) throw new ApiError('unavailable', 409); return worker('/api/quote', { method, units }); },
+  async notify(on) { if (isPreview()) return on === undefined ? false : on; const r = await worker('/api/notify', on === undefined ? {} : { on, lang: localStorage.getItem('hbh_lang') }); return r.on === true; },
   async submitTask(b) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/tasks/submit', { ...b, idempotency_key: uid() }); }
 };
 export { tg, ApiError };

@@ -6,7 +6,7 @@ en: { lbRef:'Referrals', lbTasks:'Tasks', pWeek:'Last 7 days', pMonth:'Last 30 d
  balance:'Balance', available:'Available to withdraw', honey:'Honey', withdraw:'Withdraw', history:'History',
  jarTitle:'Honey jars', jarSub:'Coming soon', adsTitle:'Watch an ad', adsSub:'Not available yet', tasks:'Tasks',
  nav_draw:'Draw', nav_leaders:'Leaders', nav_home:'Home', nav_friends:'Friends', nav_profile:'Profile',
- t_join_channel:'Join a channel', claimReward:'Claim reward', taskHow:'Open the link, complete the task, then come back and claim. The server checks it before paying.', openTarget_join_channel:'Open the channel', openTarget_start_bot:'Open the bot', openTarget_open_link:'Open the link', openTarget_partner:'Open', openTarget_custom:'Open', t_open_link:'Open a link', t_start_bot:'Start a bot', t_partner:'Partner task', t_custom:'Task',
+ t_join_channel:'Join a channel', notifNewTasks:'New tasks', notifNewTasksSub:'The bot sends you a message when a new task appears. Off by default.', claimReward:'Claim reward', taskHow:'Open the link, complete the task, then come back and claim. The server checks it before paying.', openTarget_join_channel:'Open the channel', openTarget_start_bot:'Open the bot', openTarget_open_link:'Open the link', openTarget_partner:'Open', openTarget_custom:'Open', t_open_link:'Open a link', t_start_bot:'Start a bot', t_partner:'Partner task', t_custom:'Task',
  go:'Go', verify:'Verify', done:'Done', verifying:'Checking…', notJoined:'We could not find you in the channel yet.',
  noTasks:'No tasks right now. Check back later.', 
  leaders:'Leaders', lbNone:'No one is on the board yet. Complete tasks or invite friends to appear here.', leadersEmpty:'The leaderboard is not available yet.', you:'You', rank:'Rank',
@@ -38,7 +38,7 @@ ar: { lbRef:'الإحالات', lbTasks:'المهام', pWeek:'آخر 7 أيام
  balance:'الرصيد', available:'المتاح للسحب', honey:'العسل', withdraw:'سحب الرصيد', history:'السجل',
  jarTitle:'جرار العسل', jarSub:'قريباً', adsTitle:'شاهد إعلاناً', adsSub:'غير متاح بعد', tasks:'المهام',
  nav_draw:'سحب الجوائز', nav_leaders:'المتصدرون', nav_home:'الرئيسية', nav_friends:'الأصدقاء', nav_profile:'الملف الشخصي',
- t_join_channel:'انضم إلى قناة', claimReward:'استلم المكافأة', taskHow:'افتح الرابط وأكمل المهمة ثم ارجع واستلم. يتحقق الخادم قبل أي دفع.', openTarget_join_channel:'افتح القناة', openTarget_start_bot:'افتح البوت', openTarget_open_link:'افتح الرابط', openTarget_partner:'افتح', openTarget_custom:'افتح', t_open_link:'افتح رابطاً', t_start_bot:'ابدأ بوتاً', t_partner:'مهمة شريك', t_custom:'مهمة',
+ t_join_channel:'انضم إلى قناة', notifNewTasks:'المهام الجديدة', notifNewTasksSub:'سيرسل لك البوت رسالة عند ظهور مهمة جديدة. مغلق افتراضياً.', claimReward:'استلم المكافأة', taskHow:'افتح الرابط وأكمل المهمة ثم ارجع واستلم. يتحقق الخادم قبل أي دفع.', openTarget_join_channel:'افتح القناة', openTarget_start_bot:'افتح البوت', openTarget_open_link:'افتح الرابط', openTarget_partner:'افتح', openTarget_custom:'افتح', t_open_link:'افتح رابطاً', t_start_bot:'ابدأ بوتاً', t_partner:'مهمة شريك', t_custom:'مهمة',
  go:'انتقال', verify:'تحقق', done:'تم', verifying:'جارٍ التحقق…', notJoined:'لم نجدك في القناة بعد.',
  noTasks:'لا توجد مهام الآن. عد لاحقاً.',
  leaders:'المتصدرون', lbNone:'لا أحد في اللوحة بعد. أكمل المهام أو ادعُ أصدقاءك لتظهر هنا.', leadersEmpty:'لوحة المتصدرين غير متاحة بعد.', you:'أنت', rank:'الترتيب',
@@ -70,7 +70,7 @@ tr: { lbRef:'Davetler', lbTasks:'Görevler', pWeek:'Son 7 gün', pMonth:'Son 30 
  balance:'Bakiye', available:'Çekilebilir', honey:'Bal', withdraw:'Çek', history:'Geçmiş',
  jarTitle:'Bal kavanozları', jarSub:'Yakında', adsTitle:'Reklam izle', adsSub:'Henüz kullanılamıyor', tasks:'Görevler',
  nav_draw:'Çekiliş', nav_leaders:'Liderler', nav_home:'Ana sayfa', nav_friends:'Arkadaşlar', nav_profile:'Profil',
- t_join_channel:'Kanala katıl', claimReward:'Ödülü al', taskHow:'Bağlantıyı aç, görevi tamamla, sonra dönüp al. Ödemeden önce sunucu kontrol eder.', openTarget_join_channel:'Kanalı aç', openTarget_start_bot:'Botu aç', openTarget_open_link:'Bağlantıyı aç', openTarget_partner:'Aç', openTarget_custom:'Aç', t_open_link:'Bağlantıyı aç', t_start_bot:'Botu başlat', t_partner:'Ortak görevi', t_custom:'Görev',
+ t_join_channel:'Kanala katıl', notifNewTasks:'Yeni görevler', notifNewTasksSub:'Yeni bir görev eklenince bot sana mesaj gönderir. Varsayılan olarak kapalı.', claimReward:'Ödülü al', taskHow:'Bağlantıyı aç, görevi tamamla, sonra dönüp al. Ödemeden önce sunucu kontrol eder.', openTarget_join_channel:'Kanalı aç', openTarget_start_bot:'Botu aç', openTarget_open_link:'Bağlantıyı aç', openTarget_partner:'Aç', openTarget_custom:'Aç', t_open_link:'Bağlantıyı aç', t_start_bot:'Botu başlat', t_partner:'Ortak görevi', t_custom:'Görev',
  go:'Git', verify:'Doğrula', done:'Tamam', verifying:'Kontrol ediliyor…', notJoined:'Seni henüz kanalda bulamadık.',
  noTasks:'Şu an görev yok. Daha sonra tekrar bak.',
  leaders:'Liderler', lbNone:'Henüz tabloda kimse yok. Görevleri tamamla veya arkadaşlarını davet et.', leadersEmpty:'Lider tablosu henüz kullanılamıyor.', you:'Sen', rank:'Sıra',
@@ -108,6 +108,7 @@ export function errKey(msg) { const m = String(msg || '').toLowerCase();
   if (m.includes('draw not open') || m.includes('outside window') || m.includes('ticket limit')) return 'e_draw'; if (m.includes('insufficient points')) return 'e_points'; if (m.includes('code unavailable')) return 'e_code'; if (m.includes('minimum')) return 'e_min'; if (m.includes('not joined')) return 'e_notjoined';
   if (m.includes('not implemented')) return 'e_unsupported'; if (m.includes('unavailable') || m.includes('until rates')) return 'e_unavailable';
   if (m.includes('idempotency')) return 'e_idem'; if (m.includes('rejected')) return 'e_rejected'; return 'e_generic'; }
+export const fmtStars = n => new Intl.NumberFormat(lang === 'ar' ? 'en-US' : lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(Number(n) || 0);   // display only: Stars always show exactly 3 decimals; ledger values are untouched
 export const fmtNum = (n, max = 6) => new Intl.NumberFormat(lang === 'ar' ? 'en-US' : lang, { maximumFractionDigits: max }).format(n);   // Latin digits for amounts in every language
 export const fmtDate = d => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));
 export const keysOf = l => Object.keys(D[l]);
