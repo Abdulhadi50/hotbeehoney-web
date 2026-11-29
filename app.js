@@ -1,0 +1,201 @@
+import { t, setLang, getLang, detectLang, LANGS, errKey, fmtNum, fmtDate } from './i18n.js';
+import { api, tg, tgUser, isPreview } from './api.js';
+import { CONFIG } from './config.js';
+
+const $ = s => document.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e; };
+const state = { tab: 'home', bal: null, tasks: null, done: new Set(), err: null };
+const COIN = 'assets/honey-coin-48.png';
+const coin = () => h('img', { src: COIN, alt: '', width: 20, height: 20 });
+const pts = n => h('span', { class: 'pts' }, '+' + fmtNum(n), coin());
+const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+const fail = e => toast(t(e?.status === 0 ? 'e_network' : e?.status === 401 ? 'e_auth' : errKey(e?.message)));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const text = (row, f) => (row[f + '_i18n'] && row[f + '_i18n'][getLang()]) || row[f] || '';
+
+function lottie(el, file, seg) {
+  if (!window.lottie) return;
+  // initialSegment: the animation never renders frames outside seg (the jar intro frames carry baked-in English text)
+  const a = window.lottie.loadAnimation({ container: el, renderer: 'svg', loop: true, autoplay: !reduced, path: file, ...(seg ? { initialSegment: seg } : {}) });
+  if (reduced) a.addEventListener('DOMLoaded', () => a.goToAndStop(0, true));
+}
+
+const ICON = { draw: 'M4 8h16v3a2 2 0 000 4v3H4v-3a2 2 0 000-4z', leaders: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3', home: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', friends: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-1a6 6 0 0112 0v1M17 11a3 3 0 100-6M22 21v-1a5 5 0 00-4-5', profile: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21v-1a8 8 0 0116 0v1' };
+const svg = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); return s; };
+// The Draw tab appears only when the server flag public_draws_enabled is true (lottery stays OFF until legally and technically activated). The feature is fully implemented behind that flag.
+let SHOW_DRAW = false;
+const KIND_ICON = { join_channel: 'M4 4h16v12H8l-4 4zM8 9h8M8 12h5', open_link: 'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1', start_bot: 'M7 8h10a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6a2 2 0 012-2zM12 8V4M9 13h.01M15 13h.01', partner: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.3 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', custom: 'M5 12l4 4 10-10' };
+const TASKICO = kind => { const d = h('div', { class: 'ico' }); d.append(svg(KIND_ICON[kind] || KIND_ICON.custom)); return d; };
+
+function nav() {
+  const tabs = [...(SHOW_DRAW ? ['draw'] : []), 'leaders', 'home', 'friends', 'profile'];
+  return h('nav', {}, tabs.map(k => h('button', { class: state.tab === k ? 'on' : '', onclick: () => { state.tab = k; render(); } }, svg(ICON[k]), t('nav_' + k))));
+}
+const stateBox = (msg, retry) => h('div', { class: 'state' }, h('div', {}, msg), retry && h('button', { class: 'btn alt mt', onclick: retry }, t('retry')));
+const skeleton = () => h('div', {}, [1, 2, 3].map(() => h('div', { class: 'skeleton' })));
+const bal = a => Number((state.bal || []).find(x => x.account === a)?.balance || 0);
+
+function sheet(title, body) {
+  const root = $('#sheet-root'); const close = () => root.replaceChildren();
+  root.replaceChildren(h('div', { class: 'sheet-bg', onclick: e => e.target.classList.contains('sheet-bg') && close() }, h('div', { class: 'sheet', role: 'dialog' }, h('h3', {}, title), body(close), h('button', { class: 'btn alt mt', style: 'width:100%', onclick: close }, t('close')))));
+}
+
+async function load() {
+  try { const [b, tk, dn] = await Promise.all([api.balances(), api.tasks(), api.done()]); state.bal = b; state.tasks = tk; state.done = new Set(dn); state.err = null; }
+  catch (e) { state.err = e; }
+  render();
+}
+
+function home() {
+  if (state.err) return stateBox(t(state.err.status === 0 ? 'e_network' : 'e_generic'), load);
+  if (!state.bal) return skeleton();
+  const jar = h('div', { class: 'slot' }); setTimeout(() => lottie(jar, 'assets/honey-jar-nohelp.lottie.json'), 0);   // the vector group named "help" (baked-in English letters) is removed from this derivative; the original .tgs is kept untouched
+  return h('div', {},
+    h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('balance')), h('div', { class: 'bal' }, fmtNum(bal('stars')), h('span', { class: 'star' }, '★')), h('div', { class: 'mute' }, t('available')),
+      h('div', { class: 'chip' }, coin(), fmtNum(bal('points')), ' ', t('honey')),
+      h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: withdrawSheet }, t('withdraw')), h('button', { class: 'btn alt', onclick: historySheet }, t('history')))),
+    h('div', { class: 'banner mt' }, jar, h('div', {}, h('b', {}, t('jarTitle')), h('div', { class: 'mute' }, t('jarSub')))),
+    h('div', { class: 'card mt row', style: 'align-items:center;opacity:.7' }, h('div', {}, h('b', {}, t('adsTitle')), h('div', { class: 'mute' }, t('adsSub')))),
+    h('h2', {}, t('tasks')), tasksList());
+}
+function tasksList() {
+  if (!state.tasks.length) return stateBox(t('noTasks'));
+  return h('div', { class: 'list' }, state.tasks.map(k => {
+    const done = state.done.has(k.id);
+    return h('div', { class: 'item' }, k.image_url ? h('img', { class: 'ico', src: k.image_url, alt: '', loading: 'lazy' }) : TASKICO(k.kind),
+      h('div', { class: 'grow' }, h('div', { class: 'ttl' }, text(k, 'title') || t('t_' + k.kind)), h('div', { class: 'mute' }, t('t_' + k.kind))),
+      h('div', {}, pts(k.reward)),
+      h('button', { class: 'btn alt', style: 'padding:8px 12px', disabled: done, onclick: ev => doTask(k, ev.currentTarget) }, done ? t('done') : t('go')));
+  }));
+}
+async function doTask(k, btn) {
+  const link = k.target_url || (k.target_chat ? 'https://t.me/' + String(k.target_chat).replace(/^@/, '') : null);
+  if (link && !btn.dataset.opened) { (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(link)) ? tg.openTelegramLink(link) : window.open(link, '_blank', 'noopener'); btn.dataset.opened = 1; btn.textContent = t('verify'); return; }
+  btn.disabled = true; btn.textContent = t('verifying');
+  try { await api.claim(k.id); state.done.add(k.id); await load(); } catch (e) { btn.disabled = false; btn.textContent = t('verify'); fail(e); }
+}
+
+const LB = { metric: 'referral', period: 'week' };
+const avatar = (r, cls = '') => {
+  const ini = () => h('div', { class: 'av ph ' + cls }, (r.name || '?').slice(0, 1).toUpperCase());
+  if (!r.photo_url) return ini();
+  const img = h('img', { class: 'av ' + cls, src: r.photo_url, alt: '', referrerpolicy: 'no-referrer' });
+  img.addEventListener('error', () => img.replaceWith(ini()));
+  return img;
+};
+function prizesSheet() { sheet(t('lbPrizesTitle'), close => h('div', {}, h('div', { class: 'mute' }, t('lbPrizesNote')), h('div', { class: 'list mt' }, [1, 2, 3].map(n => h('div', { class: 'item' }, h('div', { class: 'grow' }, t('place', { n: fmtNum(n) })), h('b', {}, t('notSet'))))), h('button', { class: 'btn mt', style: 'width:100%', onclick: close }, t('gotIt')))); }
+function leaders() {
+  const box = h('div', {}, skeleton());
+  const seg = (items, cur, set) => h('div', { class: 'seg' }, items.map(([k, label]) => h('button', { class: cur === k ? 'on' : '', onclick: () => { set(k); render(); } }, label)));
+  api.leaders(LB.metric, LB.period).then(rows => {
+    const top = rows.slice(0, 3), me = rows.find(r => r.me); const unit = t('lbUnit_' + (LB.metric === 'referral' ? 'ref' : 'tasks'));
+    const pod = (r, n) => r ? h('div', { class: 'pod p' + n }, avatar(r), h('div', { class: 'pn' }, r.me ? t('you') : r.name), h('div', { class: 'mute' }, fmtNum(r.value) + ' ' + unit), h('div', { class: 'pr' }, t('podiumReward'))) : h('div', { class: 'pod p' + n + ' empty' });
+    box.replaceChildren(
+      h('div', { class: 'mute', style: 'margin:8px 0' }, t(LB.metric === 'referral' ? 'lbSubRef' : 'lbSubTasks')),
+      h('div', { class: 'card prize', onclick: prizesSheet, style: 'cursor:pointer;display:flex;align-items:center;gap:10px' }, h('b', { class: 'grow' }, t('lbPrizes')), h('span', { class: 'mute' }, t('notSet'))),
+      !rows.length ? stateBox(t('lbNone')) : h('div', {}, h('div', { class: 'podium' }, pod(top[1], 2), pod(top[0], 1), pod(top[2], 3)),
+        rows.length > 3 && h('div', { class: 'list mt' }, rows.slice(3).map(r => h('div', { class: 'item' }, h('b', { style: 'width:34px' }, '#' + fmtNum(r.rank)), avatar(r, 'sm'), h('div', { class: 'grow' }, r.me ? t('you') : r.name), h('span', { class: 'pts' }, fmtNum(r.value), ' ' + unit))))),
+      h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, h('b', {}, me ? t('place', { n: fmtNum(me.rank) }) : t('noRank')), h('span', { class: 'mute' }, t('lbPlace'))), h('div', {}, h('b', {}, me ? fmtNum(me.value) : '0'), h('span', { class: 'mute' }, unit))));
+  }).catch(() => box.replaceChildren(stateBox(t('leadersEmpty'), render)));
+  return h('div', {}, h('h2', {}, t('leaders')), seg([['referral', t('lbRef')], ['tasks', t('lbTasks')]], LB.metric, k => LB.metric = k), seg([['week', t('pWeek')], ['month', t('pMonth')], ['all', t('pAll')]], LB.period, k => LB.period = k), box);
+}
+
+function drawScreen() {
+  const box = h('div', {}, skeleton());
+  api.draw().then(d => {
+    if (!d) { box.replaceChildren(stateBox(t('drawNone'))); return; }
+    const price = d.ticket_price_points == null ? t('notSet') : fmtNum(d.ticket_price_points);
+    const qty = h('input', { type: 'number', min: 1, step: 1, value: 1, inputmode: 'numeric', dir: 'ltr' });
+    const row = (k, v) => h('div', { class: 'item' }, h('div', { class: 'grow' }, k), h('b', {}, v));
+    box.replaceChildren(h('div', { class: 'card center' }, h('div', { style: 'font-size:20px;font-weight:800' }, t('drawTitle'))),
+      h('div', { class: 'list mt' }, row(t('drawTicketPrice'), price), row(t('drawPrize'), d.prize_stars == null ? t('notSet') : fmtNum(d.prize_stars) + ' ★'), row(t('drawWinners'), d.winners_count == null ? t('notSet') : fmtNum(d.winners_count)), row(t('drawCloses'), d.closes_at ? fmtDate(d.closes_at) : t('notSet')), row(t('drawMyTickets'), fmtNum(d.my))),
+      h('label', {}, t('drawQty')), qty,
+      h('button', { class: 'btn mt', style: 'width:100%', disabled: d.ticket_price_points == null, onclick: async e => { e.currentTarget.disabled = true; try { await api.buyTickets(d.id, Number(qty.value)); toast(t('drawBought')); load(); render(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('drawBuy')));
+  }).catch(() => box.replaceChildren(stateBox(t('drawOff'))));
+  return h('div', {}, h('h2', {}, t('draw')), box);
+}
+
+function friends() {
+  const u = tgUser(); const link = `https://t.me/${CONFIG.BOT_USERNAME}?start=ref_${u?.id ?? ''}`;
+  const hero = h('div', { class: 'hero' }); setTimeout(() => lottie(hero, 'assets/friends-hero.lottie.json', [64, 233]), 0);
+  const inv = h('b', {}, '…'), earn = h('b', {}, '…');
+  api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.textContent = fmtNum(r.earned); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
+  return h('div', { class: 'center' }, hero, h('h2', { style: 'text-align:center;font-size:24px' }, t('inviteTitle')), h('div', { class: 'mute' }, t('inviteSub')),
+    h('div', { class: 'linkbox mt' }, h('button', { class: 'btn alt', style: 'padding:10px', onclick: async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { fail(); } } }, t('copy')), h('span', {}, link.replace('https://', ''))),
+    h('button', { class: 'btn mt', style: 'width:100%', onclick: () => { const u2 = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('shareText'))}`; tg?.openTelegramLink ? tg.openTelegramLink(u2) : window.open(u2, '_blank', 'noopener'); } }, t('invite')),
+    h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, inv, h('span', { class: 'mute' }, t('invited'))), h('div', {}, earn, h('span', { class: 'mute' }, t('earnings')))),
+    h('h2', { style: 'text-align:start' }, t('whatYouGet')),
+    h('div', { class: 'list', style: 'text-align:start' }, h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('perFriend')), h('div', { class: 'mute' }, t('perFriendSub'))), h('span', { class: 'mute' }, t('notSet')))));
+}
+
+function profile() {
+  const u = tgUser(); const row = (label, fn) => h('div', { class: 'item', style: 'cursor:pointer', onclick: fn }, h('div', { class: 'grow' }, label), h('span', { class: 'mute' }, getLang() === 'ar' ? '‹' : '›'));
+  const balEl = h('b', {}, '…'), since = h('b', {}, '…');
+  api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.textContent = fmtNum(bal('stars')); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
+  return h('div', {}, h('div', { class: 'center' }, avatar({ photo_url: u?.photo_url, name: u?.first_name }, 'lg'), h('div', { style: 'font-size:20px;font-weight:800;margin-top:8px' }, u?.first_name || ''), u?.username && h('div', { class: 'mute', dir: 'ltr' }, '@' + u.username)),
+    h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, balEl, h('span', { class: 'mute' }, t('starsBalance'))), h('div', {}, since, h('span', { class: 'mute' }, t('memberSince')))),
+    h('div', { class: 'list mt' }, row(t('promo'), promoSheet), row(t('historyRow'), historySheet), row(t('advertising'), adSheet), row(t('language') + ' · ' + LANGS[getLang()], langSheet), row(t('notifications'), notifSheet)));
+}
+
+function langSheet() { sheet(t('language'), close => h('div', { class: 'list' }, Object.entries(LANGS).map(([k, n]) => h('div', { class: 'item', style: 'cursor:pointer', onclick: () => { setLang(k); close(); render(); } }, h('div', { class: 'grow' }, n), getLang() === k && '✓')))); }
+function notifSheet() { sheet(t('notifications'), () => h('div', {}, h('div', { class: 'mute' }, t('notifHint')))); }
+function promoSheet() {
+  sheet(t('promoTitle'), close => { const i = h('input', { placeholder: t('promoPlaceholder'), maxlength: 40, autocapitalize: 'characters', dir: 'ltr' }); const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => { b.disabled = true; try { const r = await api.promo(i.value); toast(t('promoOk', { n: fmtNum(r.reward) })); close(); load(); } catch (e) { fail(e); b.disabled = false; } } }, t('redeem')); return h('div', {}, i, b); });
+}
+function historySheet() {
+  const box = h('div', {}, skeleton());
+  sheet(t('history'), () => box);
+  Promise.all([api.ledger(), api.withdrawals()]).then(([l, w]) => {
+    const rows = [...l.map(x => ({ at: x.created_at, label: t('k_' + x.kind), amt: Number(x.amount), acc: x.account })), ...w.map(x => ({ at: x.created_at, label: t('wTitle') + ' · ' + t('s_' + x.status), amt: -Number(x.stars_held), acc: 'stars', st: x.status }))].sort((a, b) => new Date(b.at) - new Date(a.at));
+    box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(r => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, r.label), h('div', { class: 'mute' }, fmtDate(r.at))), h('b', { style: 'direction:ltr', class: r.acc === 'points' ? 'pts' : '' }, (r.amt > 0 ? '+' : '') + fmtNum(r.amt), r.acc === 'points' ? coin() : ' ★')))));
+  }).catch(e => box.replaceChildren(stateBox(t('e_generic'), historySheet)));
+}
+function adSheet() {
+  sheet(t('adTitle'), close => {
+    const langs = Object.keys(LANGS);
+    const title = Object.fromEntries(langs.map(l => [l, h('input', { maxlength: 80, dir: l === 'ar' ? 'rtl' : 'ltr' })]));
+    const desc = Object.fromEntries(langs.map(l => [l, h('textarea', { maxlength: 300, rows: 2, dir: l === 'ar' ? 'rtl' : 'ltr' })]));
+    const f = { kind: h('select', {}, ['join_channel', 'open_link', 'start_bot'].map(k => h('option', { value: k }, t('t_' + k)))), target_url: h('input', { dir: 'ltr', placeholder: 'https://' }), target_chat: h('input', { dir: 'ltr', placeholder: '@name' }), image_url: h('input', { dir: 'ltr', placeholder: 'https://' }) };
+    const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => {
+      const T = Object.fromEntries(langs.map(l => [l, title[l].value.trim()])); const Dd = Object.fromEntries(langs.map(l => [l, desc[l].value.trim()]));
+      if (langs.some(l => !T[l])) { toast(t('adAllLangs')); return; }
+      const anyDesc = langs.some(l => Dd[l]); if (anyDesc && langs.some(l => !Dd[l])) { toast(t('adAllLangs')); return; }
+      b.disabled = true;
+      try { await api.submitTask({ title: T, description: anyDesc ? Dd : null, kind: f.kind.value, target_url: f.target_url.value.trim() || null, target_chat: f.target_chat.value.trim() || null, image_url: f.image_url.value.trim() || null }); toast(t('adSent')); close(); } catch (e) { fail(e); b.disabled = false; } } }, t('adSubmit'));
+    const L = (k, el) => [h('label', {}, k), el];
+    return h('div', {}, h('div', { class: 'mute' }, t('adIntro')), h('div', { class: 'mute' }, t('adAllLangs')),
+      ...langs.flatMap(l => L(t('adTitleLang', { lang: t('lang_' + l) }), title[l])), ...langs.flatMap(l => L(t('adDescLang', { lang: t('lang_' + l) }), desc[l])),
+      ...L(t('adKind'), f.kind), (() => { const n = h('div', { class: 'warn' }, t('adDraftNote')); const sync = () => { n.style.display = f.kind.value === 'join_channel' ? 'none' : ''; }; f.kind.addEventListener('change', sync); sync(); return n; })(), ...L(t('adUrl'), f.target_url), ...L(t('adChat'), f.target_chat), ...L(t('adImage'), f.image_url), b);
+  });
+}
+function withdrawSheet() {
+  sheet(t('wTitle'), close => {
+    const wrap = h('div', {}); let m = 'stars';
+    const draw = () => {
+      const tabs = h('div', { class: 'tabs' }, [['gram_ton', 'wGram'], ['binance', 'wBinance'], ['stars', 'wStars']].map(([k, l]) => h('button', { class: m === k ? 'on' : '', onclick: () => { m = k; draw(); } }, t(l))));
+      const body = h('div', {});
+      if (m === 'stars') {
+        const amt = h('input', { type: 'number', inputmode: 'numeric', step: 1, min: 1, dir: 'ltr' });
+        body.append(h('div', { class: 'mute mt' }, t('wStarsNote', { min: 50 })), h('label', {}, t('wAmount')), amt, h('button', { class: 'btn mt', style: 'width:100%', onclick: async e => { e.currentTarget.disabled = true; try { await api.withdrawStars(Number(amt.value)); toast(t('wSent')); close(); load(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('wSubmit')));
+      } else {
+        body.append(h('div', { class: 'state' }, t('wUnavailable')), h('div', { class: 'mute' }, t('wMinUnset')));
+        api.rates().then(r => { /* rates enabled only when an admin has set one for this method */ }).catch(() => {});
+      }
+      wrap.replaceChildren(tabs, body, h('div', { class: 'mute mt' }, t('wReview')));
+    };
+    draw(); return wrap;
+  });
+}
+
+function render() {
+  const app = $('#app'); app.replaceChildren(); app.setAttribute('data-ready', '1'); app.removeAttribute('style');
+  if (isPreview()) app.append(h('div', { class: 'banner-preview' }, t('preview')));
+  if (!tgUser()) { app.append(stateBox(t('openInTelegram'))); return; }
+  const v = state.tab === 'home' ? home() : state.tab === 'friends' ? friends() : state.tab === 'profile' ? profile() : null;
+  if (v) app.append(v); else if (state.tab === 'draw') app.append(drawScreen()); else app.append(leaders());
+  app.append(nav());
+}
+const u0 = tgUser(); setLang(detectLang(u0?.language_code)); tg?.ready?.(); tg?.expand?.();
+if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); }   // preview-only hooks used for screenshots
+render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: adSheet, lang: langSheet, notif: notifSheet }[sh]; if (S) setTimeout(S, 300); }
+if (u0) { load(); api.drawEnabled().then(v => { if (v !== SHOW_DRAW) { SHOW_DRAW = v; render(); } }); }
