@@ -10,10 +10,10 @@ html,body{margin:0;background:#000;color:var(--txt);font:15px/1.4 -apple-system,
 .chip{display:inline-flex;gap:6px;align-items:center;background:var(--card2);border-radius:99px;padding:6px 12px;font-weight:700;margin-top:8px}
 .chip img,.pts img{width:20px;height:20px}
 .row{display:flex;gap:10px}.row>*{flex:1}
-.btn{border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;color:#1a1200;background:linear-gradient(180deg,var(--honey),var(--honey2));cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
+.btn{border:0;border-radius:14px;padding:14px;font:inherit;font-weight:700;color:#1a1200;background:var(--honey);cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
 .btn.alt{background:var(--card2);color:var(--txt)}.btn:disabled{opacity:.5}
 .mt{margin-top:12px}
-.banner{display:flex;gap:12px;align-items:center;background:linear-gradient(100deg,#4a3207,#1c1305);border-radius:var(--r);padding:12px;border:1px solid var(--line)}
+.banner{display:flex;gap:12px;align-items:center;background:#000;border:1px solid var(--line);border-radius:var(--r);padding:12px;border:1px solid var(--line)}
 .banner .slot{width:64px;height:64px;flex:none}
 .list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}.item:first-child{border-top:0}
