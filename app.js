@@ -170,8 +170,8 @@ function friends() {
     h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, inv, h('span', { class: 'mute' }, t('invited'))), h('div', {}, earn, h('span', { class: 'mute' }, t('earnings')))),
     h('h2', { style: 'text-align:start' }, t('whatYouGet')),
     h('div', { class: 'list', style: 'text-align:start' },
-      h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('perFriend')), h('div', { class: 'mute' }, t('refAt10'))), h('b', { class: 'gold' }, '+1 ⭐')),
-      h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('refBonus')), h('div', { class: 'mute' }, t('refAt50'))), h('b', { class: 'gold' }, '+5 ⭐'))),
+      h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('perFriend')), h('div', { class: 'mute' }, t('refAt10'))), h('b', { class: 'gold' }, '+1 ', starImg())),
+      h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('refBonus')), h('div', { class: 'mute' }, t('refAt50'))), h('b', { class: 'gold' }, '+5 ', starImg()))),
     h('h2', { style: 'text-align:start' }, t('friends')), flist);
 }
 function profile() {
