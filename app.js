@@ -161,8 +161,8 @@ function friends() {
   const hero = h('div', { class: 'hero' }); setTimeout(() => lottie(hero, 'assets/friends-hero.lottie.json', [64, 233]), 0);
   const inv = h('b', {}, '…'), earn = h('b', {}, '…');
   const flist = h('div', { class: 'list', style: 'text-align:start' }, h('div', { class: 'item mute' }, '…'));
-  api.referralFriends().then(fs => { flist.replaceChildren(...(fs.length ? fs.map(f => h('div', { class: 'item' }, avatar({ name: f.name }), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, f.name), h('div', { class: 'mute' }, f.rewarded ? t('refReceived') : t('refProgress', { n: f.done }))), f.rewarded && h('div', { style: 'text-align:end' }, h('b', { class: 'gold' }, '+1 ⭐'), f.bonus && h('div', { class: 'gold', style: 'font-size:12px' }, '+5 ⭐ ' + t('refBonusTag'))))) : [h('div', { class: 'item mute' }, t('noFriends'))])); fs.slice(0, 30).forEach((f, i) => api.friendPhoto(i).then(u => { const old = u && flist.children[i] && flist.children[i].querySelector('.av'); if (old) old.replaceWith(avatar({ name: f.name, photo_url: u })); })); }).catch(() => { flist.replaceChildren(h('div', { class: 'item mute' }, t('unavailable'))); });
-  api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.textContent = fmtStars(r.earned); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
+  api.referralFriends().then(fs => { flist.replaceChildren(...(fs.length ? fs.map(f => h('div', { class: 'item' }, avatar({ name: f.name }), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, f.name), h('div', { class: 'mute' }, f.rewarded ? t('refReceived') : t('refProgress', { n: f.done }))), f.rewarded && h('div', { style: 'text-align:end' }, h('b', { class: 'gold' }, '+1', starImg()), f.bonus && h('div', { class: 'gold', style: 'font-size:12px' }, '+5', starImg(), ' ' + t('refBonusTag'))))) : [h('div', { class: 'item mute' }, t('noFriends'))])); fs.slice(0, 30).forEach((f, i) => api.friendPhoto(i).then(u => { const old = u && flist.children[i] && flist.children[i].querySelector('.av'); if (old) old.replaceWith(avatar({ name: f.name, photo_url: u })); })); }).catch(() => { flist.replaceChildren(h('div', { class: 'item mute' }, t('unavailable'))); });
+  api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.replaceChildren(fmtStars(r.earned), starImg()); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
   return h('div', { class: 'center' }, hero, h('h2', { style: 'text-align:center;font-size:24px' }, t('inviteTitle')), h('div', { class: 'mute' }, t('inviteSub')),
     h('div', { class: 'linkbox mt' }, h('button', { class: 'btn alt', style: 'padding:10px', onclick: async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { fail(); } } }, t('copy')), h('span', {}, link.replace('https://', ''))),
     h('button', { class: 'btn mt', style: 'width:100%', onclick: () => { const u2 = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('shareText'))}`; tg?.openTelegramLink ? tg.openTelegramLink(u2) : window.open(u2, '_blank', 'noopener'); } }, t('invite')),
@@ -176,7 +176,7 @@ function friends() {
 function profile() {
   const u = tgUser(); const row = (label, fn) => h('div', { class: 'item', style: 'cursor:pointer', onclick: fn }, h('div', { class: 'grow' }, label), h('span', { class: 'mute chev' }, getLang() === 'ar' ? '‹' : '›'));
   const balEl = h('b', {}, '…'), since = h('b', {}, '…');
-  api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.textContent = fmtStars(bal('stars')); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
+  api.profileStats().then(s => { since.textContent = s.joined_at ? new Intl.DateTimeFormat(getLang() === 'ar' ? 'ar-u-nu-latn' : getLang(), { dateStyle: 'medium' }).format(new Date(s.joined_at)) : t('unavailable'); balEl.replaceChildren(fmtStars(bal('stars')), starImg()); }).catch(() => { since.textContent = balEl.textContent = t('unavailable'); });
   const sw = h('button', { class: 'switch', role: 'switch', 'aria-checked': 'false', 'aria-label': t('notifNewTasks') });
   const setSw = on => { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', String(on)); };
   if (!NOTIFY_READY) sw.disabled = true; else api.notify().then(setSw).catch(() => {});
@@ -327,6 +327,7 @@ function setupTelegram() {
   for (const ev of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'fullscreenFailed', 'viewportChanged']) tg.onEvent?.(ev, insets);
   insets();
 }
+const row2 = (l, v) => h('div', { class: 'item' }, h('div', { class: 'grow' }, l), h('b', { style: 'direction:ltr' }, v));
 function withdrawSheet() {
   sheet(t('wTitle'), close => {
     const wrap = h('div', {}); let m = 'stars';
@@ -335,10 +336,46 @@ function withdrawSheet() {
       const body = h('div', {});
       if (m === 'stars') {
         const amt = h('input', { type: 'number', inputmode: 'numeric', step: 1, min: 1, dir: 'ltr' });
-        body.append(h('div', { class: 'mute mt' }, t('wStarsNote', { min: 50 })), h('label', {}, t('wAmount')), amt, h('button', { class: 'btn mt', style: 'width:100%', onclick: async e => { e.currentTarget.disabled = true; try { await api.withdrawStars(Number(amt.value)); toast(t('wSent')); close(); loadBal(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('wSubmit')));
+        const me = tgUser(); let tries = null;   // one idempotency key per attempt: a retry after a lost connection reuses it, so the server can never create a second request
+        const go = async e => {
+          const btn = e.currentTarget; btn.disabled = true; const n = Number(amt.value);
+          if (!tries || tries.n !== n) tries = { n, key: api.newKey() };
+          try { await api.withdrawStars(n, tries.key); toast(t('wSent')); close(); loadBal(); }
+          catch (er) { fail(er); if (er?.status !== 0) tries = null; btn.disabled = false; }   // network uncertainty keeps the key; a definite server answer starts fresh
+        };
+        body.append(h('div', { class: 'mute mt' }, t('wStarsNote', { min: 50 })), h('label', {}, t('wAmount')), amt,
+          h('div', { class: 'mute mt' }, t('wTo'), ' ', h('b', { dir: 'ltr' }, (me?.username ? '@' + me.username + ' · ' : '') + 'ID ' + (me?.id ?? '-'))),
+          h('button', { class: 'btn mt', style: 'width:100%', onclick: go }, t('wSubmit')));
       } else {
-        body.append(h('div', { class: 'state' }, t('wUnavailable')), h('div', { class: 'mute' }, t('wMinUnset')));
-        api.rates().then(r => { /* rates enabled only when an admin has set one for this method */ }).catch(() => {});
+        body.append(h('div', { class: 'state' }, t('loading')));
+        api.rates().then(rs => {
+          const r = (rs || []).find(x => x.payout_method === m);
+          if (!r) { body.replaceChildren(h('div', { class: 'state' }, t('wUnavailable')), h('div', { class: 'mute' }, t('wMinUnset'))); return; }
+          const rate = Number(r.stars_per_unit), minU = Number(r.min_units), asset = r.asset || '';
+          const cost = n => Math.ceil(n * rate * 1e6) / 1e6;   // same rounding as the server quote
+          const units = h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: 0, dir: 'ltr' });
+          const dest = h('input', { dir: 'ltr', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, placeholder: m === 'binance' ? '' : 'UQ…' });
+          const costEl = h('span', {}, '–'); const upd = () => { const n = Number(units.value); costEl.replaceChildren(...(n > 0 ? [fmtStars(cost(n)), starImg()] : ['–'])); }; units.addEventListener('input', upd);
+          let tries = null;   // one idempotency key + quote per attempt: a retry after a lost connection reuses both, so the server can never hold Stars twice
+          const go = async e => {
+            const btn = e.currentTarget; const n = Number(units.value); const d = dest.value.trim();
+            if (!(n >= minU) || Math.round(n * 1000) / 1000 !== n) return toast(t('wMinMsg', { min: fmtNum(minU), asset }));
+            if (m === 'binance' ? !/^[0-9]{5,15}$/.test(d) : d.length < 48) return toast(t('wDestBad'));
+            btn.disabled = true;
+            if (!tries || tries.n !== n || tries.d !== d) tries = { n, d, key: api.newKey(), quote: null };
+            try {
+              if (!tries.quote) tries.quote = await api.quote(m, n);
+              await api.withdrawQuoted(m, tries.quote, d, tries.key);
+              toast(t('wSent')); close(); loadBal();
+            } catch (er) { fail(er); if (er?.status !== 0) tries = null; btn.disabled = false; }
+          };
+          body.replaceChildren(
+            h('div', { class: 'list mt' }, row2(t('wRate'), h('span', {}, fmtNum(rate), starImg(), ' = 1 ' + asset)), row2(t('wMin'), h('span', {}, fmtNum(minU) + ' ' + asset + ' = ', fmtStars(cost(minU)), starImg()))),
+            h('label', {}, t('wUnitsIn', { asset })), units,
+            h('label', {}, m === 'binance' ? t('wPayId') : t('wAddr')), dest,
+            h('div', { class: 'mute mt' }, t('wCost'), ' ', h('b', {}, costEl)),
+            h('button', { class: 'btn mt', style: 'width:100%', onclick: go }, t('wSubmit')));
+        }).catch(() => body.replaceChildren(h('div', { class: 'state' }, t('unavailable'))));
       }
       wrap.replaceChildren(tabs, body, h('div', { class: 'mute mt' }, t('wReview')));
     };
