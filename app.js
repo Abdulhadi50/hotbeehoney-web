@@ -1,3 +1,4 @@
+import { attemptQuotedWithdraw } from './withdrawflow.js';
 import { t, setLang, getLang, detectLang, LANGS, errKey, fmtNum, fmtStars, fmtDate } from './i18n.js';
 import { api, tg, tgUser, isPreview } from './api.js';
 import { CONFIG } from './config.js';
@@ -362,12 +363,8 @@ function withdrawSheet() {
             if (!(n >= minU) || Math.round(n * 1000) / 1000 !== n) return toast(t('wMinMsg', { min: fmtNum(minU), asset }));
             if (m === 'binance' ? !/^[0-9]{1,32}$/.test(d) : d.length < 48) return toast(t('wDestBad'));
             btn.disabled = true;
-            if (!tries || tries.n !== n || tries.d !== d) tries = { n, d, key: api.newKey(), quote: null };
-            try {
-              if (!tries.quote) tries.quote = await api.quote(m, n);
-              await api.withdrawQuoted(m, tries.quote, d, tries.key);
-              toast(t('wSent')); close(); loadBal();
-            } catch (er) { fail(er); if (er?.status !== 0) tries = null; btn.disabled = false; }
+            const r = await attemptQuotedWithdraw(tries, { m, n, d }, api); tries = r.st;
+            if (r.ok) { toast(t('wSent')); close(); loadBal(); } else { fail(r.er); btn.disabled = false; }
           };
           body.replaceChildren(
             h('div', { class: 'list mt' }, row2(t('wRate'), h('span', {}, fmtNum(rate), starImg(), ' = 1 ' + asset)), row2(t('wMin'), h('span', {}, fmtNum(minU) + ' ' + asset + ' = ', fmtStars(cost(minU)), starImg()))),
