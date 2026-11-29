@@ -204,7 +204,13 @@ let tonUI = null;   // TON Connect: connection only. No sendTransaction anywhere
 function getTon() {
   if (tonUI) return tonUI;
   try {
-    tonUI = new TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href).href, uiPreferences: { theme: 'DARK', twaReturnUrl: 'https://t.me/hotbeehoneybot' } });
+    tonUI = new TonConnectUI({ manifestUrl: new URL('tonconnect-manifest.json', location.href).href, uiPreferences: { theme: 'DARK' }, actionsConfiguration: { twaReturnUrl: 'https://t.me/hotbeehoneybot', returnStrategy: 'back' } });   // twaReturnUrl belongs in actionsConfiguration (the SDK ignores it under uiPreferences)
+    // TEMPORARY diagnostic strip: enumerated codes and seconds only. No address, no session data, nothing leaves the device.
+    const t0 = Date.now(); const dbg = tonDbg; const mark = k => { dbg.last = k; dbg.at = Math.round((Date.now() - t0) / 1000); tonPaints.forEach(f => { try { f(); } catch {} }); };
+    try { tonUI.onModalStateChange(m => { dbg.modal = m.status + (m.closeReason ? ':' + m.closeReason : ''); mark('modal'); }); } catch {}
+    try { tonUI.connector.onStatusChange(w => { dbg.status = w ? 'connected' : 'none'; mark('status'); }, e => { dbg.err = String((e && e.constructor && e.constructor.name) || 'Error').slice(0, 40); mark('error'); }); } catch {}
+    try { tonUI.connectionRestored.then(ok => { dbg.restored = ok ? 'yes' : 'no'; mark('restored'); }); } catch {}
+    document.addEventListener('visibilitychange', () => { dbg.vis = document.visibilityState; mark('vis'); });
     // One listener for the whole app session: when the wallet answers, close the modal (it can stay on its loading screen after the app is resumed) and repaint every open view.
     tonUI.onStatusChange(w => { if (w) { try { tonUI.closeModal(); } catch {} } tonPaints.forEach(f => { try { f(); } catch {} }); });
     // Coming back from the wallet app: ask the SDK to re-read the saved session and reopen its bridge connection.
@@ -213,6 +219,7 @@ function getTon() {
   return tonUI;
 }
 const tonPaints = new Set();
+const tonDbg = { modal: '-', status: '-', restored: '-', vis: '-', last: '-', at: 0, err: '-' };
 const shortAddr = a => (a || '').length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : (a || '');
 const STARS_TOPUP_READY = false;   // flipped only after the Worker flag STARS_TOPUP=on is set and a live invoice has been verified
 let topTab = 'ton';
@@ -235,7 +242,9 @@ function topUpSheet() {
             : h('button', { class: 'btn', style: 'width:100%', onclick: async () => { const u = getTon(); if (!u) return toast(t('tuWalletErr')); try { await u.openModal(); } catch { toast(t('tuWalletErr')); } } }, t('tuConnect')));
         };
         getTon(); tonPaints.add(paint); paint();
-        details = h('div', {}, h('div', { class: 'mute mt' }, t('tuTonNote')), walletBox,
+        const dbgBox = h('div', { class: 'mute mt', dir: 'ltr', style: 'font-size:11px;word-break:break-all' });
+        const dbgPaint = () => { dbgBox.textContent = `diag v29 | modal=${tonDbg.modal} status=${tonDbg.status} restored=${tonDbg.restored} vis=${tonDbg.vis} last=${tonDbg.last}@${tonDbg.at}s err=${tonDbg.err}`; }; dbgPaint(); tonPaints.add(dbgPaint);
+        details = h('div', {}, h('div', { class: 'mute mt' }, t('tuTonNote')), walletBox, dbgBox,
           h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
           h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuTopBtn')), h('div', { class: 'mute mt' }, t('tuOff')));
       } else {
