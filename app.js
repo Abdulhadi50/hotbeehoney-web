@@ -62,6 +62,7 @@ function popup(title, body, compact) {   // the Add task popup: a bottom sheet o
 function backStep() { if (state.popup) { state.popupClose(); return; } if (state.page) { state.page = null; render(); return; } if (state.sub) { state.sub = null; render(); return; } if (state.tab !== 'home') { state.tab = 'home'; render(); } }
 function updateBack() { const b = tg?.BackButton; if (!b) return; const need = !!(state.popup || state.page || state.sub || state.tab !== 'home'); try { need ? b.show() : b.hide(); } catch {} }
 
+async function loadBal() { try { state.bal = await api.balances(); } catch {} render(); }   // balances only: the one thing that refreshes right after an action
 async function load() {
   try { const [b, tk, dn] = await Promise.all([api.balances(), api.tasks(), api.done()]); state.bal = b; state.tasks = tk; state.done = new Set(dn); state.err = null; }
   catch (e) { state.err = e; }
@@ -99,7 +100,7 @@ function taskPopup(k) {   // Home task detail: a bottom sheet (not a page). Clai
     const open = h('button', { class: 'btn', style: 'width:100%', disabled: done || !link, onclick: () => {
       (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(link)) ? tg.openTelegramLink(link) : window.open(link, '_blank', 'noopener');
       claim.disabled = false; claim.textContent = t('claimReward'); } }, t('openTarget_' + k.kind));
-    claim.onclick = async () => { claim.disabled = true; claim.textContent = t('verifying'); try { await api.claim(k.id); state.done.add(k.id); close(); await load(); } catch (e) { claim.disabled = false; claim.textContent = t('claimReward'); fail(e); } };
+    claim.onclick = async () => { claim.disabled = true; claim.textContent = t('verifying'); try { await api.claim(k.id); state.done.add(k.id); close(); await loadBal(); } catch (e) { claim.disabled = false; claim.textContent = t('claimReward'); fail(e); } };
     return h('div', { class: 'tpop' },
       k.image_url ? h('img', { class: 'timg', src: k.image_url, alt: '' }) : h('div', { class: 'timg ph' }, svg(KIND_ICON[k.kind] || KIND_ICON.custom)),
       h('h3', {}, text(k, 'title') || t('t_' + k.kind)), h('div', { class: 'mute' }, t('t_' + k.kind)),
@@ -111,7 +112,7 @@ async function doTask(k, btn) {
   const link = k.target_url || (k.target_chat ? 'https://t.me/' + String(k.target_chat).replace(/^@/, '') : null);
   if (link && !btn.dataset.opened) { (tg?.openTelegramLink && /^https:\/\/t\.me\//.test(link)) ? tg.openTelegramLink(link) : window.open(link, '_blank', 'noopener'); btn.dataset.opened = 1; btn.textContent = t('verify'); return; }
   btn.disabled = true; btn.textContent = t('verifying');
-  try { await api.claim(k.id); state.done.add(k.id); await load(); } catch (e) { btn.disabled = false; btn.textContent = t('verify'); fail(e); }
+  try { await api.claim(k.id); state.done.add(k.id); await loadBal(); } catch (e) { btn.disabled = false; btn.textContent = t('verify'); fail(e); }
 }
 
 const LB = { metric: 'referral', period: 'week' };
@@ -149,7 +150,7 @@ function drawScreen() {
     box.replaceChildren(h('div', { class: 'card center' }, h('div', { style: 'font-size:20px;font-weight:800' }, t('drawTitle'))),
       h('div', { class: 'list mt' }, row(t('drawTicketPrice'), price), row(t('drawPrize'), d.prize_stars == null ? t('notSet') : h('span', { class: 'pts' }, fmtStars(d.prize_stars), starImg())), row(t('drawWinners'), d.winners_count == null ? t('notSet') : fmtNum(d.winners_count)), row(t('drawCloses'), d.closes_at ? fmtDate(d.closes_at) : t('notSet')), row(t('drawMyTickets'), fmtNum(d.my))),
       h('label', {}, t('drawQty')), qty,
-      h('button', { class: 'btn mt', style: 'width:100%', disabled: d.ticket_price_points == null, onclick: async e => { e.currentTarget.disabled = true; try { await api.buyTickets(d.id, Number(qty.value)); toast(t('drawBought')); load(); render(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('drawBuy')));
+      h('button', { class: 'btn mt', style: 'width:100%', disabled: d.ticket_price_points == null, onclick: async e => { e.currentTarget.disabled = true; try { await api.buyTickets(d.id, Number(qty.value)); toast(t('drawBought')); loadBal(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('drawBuy')));
   }).catch(() => box.replaceChildren(stateBox(t('drawOff'))));
   return h('div', {}, h('h2', {}, t('draw')), box);
 }
@@ -159,7 +160,7 @@ function friends() {
   const hero = h('div', { class: 'hero' }); setTimeout(() => lottie(hero, 'assets/friends-hero.lottie.json', [64, 233]), 0);
   const inv = h('b', {}, '…'), earn = h('b', {}, '…');
   const flist = h('div', { class: 'list', style: 'text-align:start' }, h('div', { class: 'item mute' }, '…'));
-  api.referralFriends().then(fs => { flist.replaceChildren(...(fs.length ? fs.map(f => h('div', { class: 'item' }, avatar({ name: f.name }), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, f.name), h('div', { class: 'mute' }, f.rewarded ? t('refReceived') : t('refProgress', { n: f.done }))), f.rewarded && h('b', { class: 'gold' }, '+' + (1 + (f.bonus ? 5 : 0)) + ' ⭐'))) : [h('div', { class: 'item mute' }, t('noFriends'))])); }).catch(() => { flist.replaceChildren(h('div', { class: 'item mute' }, t('unavailable'))); });
+  api.referralFriends().then(fs => { flist.replaceChildren(...(fs.length ? fs.map(f => h('div', { class: 'item' }, avatar({ name: f.name }), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, f.name), h('div', { class: 'mute' }, f.rewarded ? t('refReceived') : t('refProgress', { n: f.done }))), f.rewarded && h('div', { style: 'text-align:end' }, h('b', { class: 'gold' }, '+1 ⭐'), f.bonus && h('div', { class: 'gold', style: 'font-size:12px' }, '+5 ⭐ ' + t('refBonusTag'))))) : [h('div', { class: 'item mute' }, t('noFriends'))])); }).catch(() => { flist.replaceChildren(h('div', { class: 'item mute' }, t('unavailable'))); });
   api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.textContent = fmtStars(r.earned); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
   return h('div', { class: 'center' }, hero, h('h2', { style: 'text-align:center;font-size:24px' }, t('inviteTitle')), h('div', { class: 'mute' }, t('inviteSub')),
     h('div', { class: 'linkbox mt' }, h('button', { class: 'btn alt', style: 'padding:10px', onclick: async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { fail(); } } }, t('copy')), h('span', {}, link.replace('https://', ''))),
@@ -189,7 +190,7 @@ function profile() {
 function langSheet() { popup(t('language'), close => h('div', { class: 'list' }, Object.entries(LANGS).map(([k, n]) => h('div', { class: 'item', style: 'cursor:pointer', onclick: () => { setLang(k); close(); render(); } }, h('div', { class: 'grow' }, n), getLang() === k && '✓'))), true); }
 function notifSheet() { sheet(t('notifications'), () => h('div', {}, h('div', { class: 'mute' }, t('notifHint')))); }
 function promoSheet() {
-  popup(t('promoTitle'), close => { const i = h('input', { placeholder: t('promoPlaceholder'), maxlength: 40, autocapitalize: 'characters', dir: 'ltr' }); const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => { b.disabled = true; try { const r = await api.promo(i.value); toast(t('promoOk', { n: fmtNum(r.reward) })); close(); load(); } catch (e) { fail(e); b.disabled = false; } } }, t('redeem')); return h('div', {}, i, b); }, true);
+  popup(t('promoTitle'), close => { const i = h('input', { placeholder: t('promoPlaceholder'), maxlength: 40, autocapitalize: 'characters', dir: 'ltr' }); const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => { b.disabled = true; try { const r = await api.promo(i.value); toast(t('promoOk', { n: fmtNum(r.reward) })); close(); loadBal(); } catch (e) { fail(e); b.disabled = false; } } }, t('redeem')); return h('div', {}, i, b); }, true);
 }
 function historySheet() {
   const box = h('div', {}, skeleton());
@@ -235,7 +236,7 @@ function topUpSheet() {
         const pay = h('button', { class: 'btn mt', style: 'width:100%', disabled: !STARS_TOPUP_READY, onclick: async () => {
           const n = Number(amt.value); if (!Number.isInteger(n) || n < 1) return toast(t('tuMinErr'));
           pay.disabled = true;
-          try { const r = await api.topupInvoice(n); if (!tg?.openInvoice) throw new Error('x'); tg.openInvoice(r.link, st => { if (st === 'paid') { toast(t('tuPaid')); load(); } pay.disabled = false; }); } catch (e) { fail(e); pay.disabled = false; }
+          try { const r = await api.topupInvoice(n); if (!tg?.openInvoice) throw new Error('x'); tg.openInvoice(r.link, st => { if (st === 'paid') { toast(t('tuPaid')); loadBal(); } pay.disabled = false; }); } catch (e) { fail(e); pay.disabled = false; }
         } }, t('tuStars'));
         details = h('div', {}, h('label', {}, t('tuAmountStars')), amt, pay, !STARS_TOPUP_READY && h('div', { class: 'mute mt' }, t('tuStarsOff')));
       }
@@ -326,7 +327,7 @@ function withdrawSheet() {
       const body = h('div', {});
       if (m === 'stars') {
         const amt = h('input', { type: 'number', inputmode: 'numeric', step: 1, min: 1, dir: 'ltr' });
-        body.append(h('div', { class: 'mute mt' }, t('wStarsNote', { min: 50 })), h('label', {}, t('wAmount')), amt, h('button', { class: 'btn mt', style: 'width:100%', onclick: async e => { e.currentTarget.disabled = true; try { await api.withdrawStars(Number(amt.value)); toast(t('wSent')); close(); load(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('wSubmit')));
+        body.append(h('div', { class: 'mute mt' }, t('wStarsNote', { min: 50 })), h('label', {}, t('wAmount')), amt, h('button', { class: 'btn mt', style: 'width:100%', onclick: async e => { e.currentTarget.disabled = true; try { await api.withdrawStars(Number(amt.value)); toast(t('wSent')); close(); loadBal(); } catch (er) { fail(er); e.currentTarget.disabled = false; } } }, t('wSubmit')));
       } else {
         body.append(h('div', { class: 'state' }, t('wUnavailable')), h('div', { class: 'mute' }, t('wMinUnset')));
         api.rates().then(r => { /* rates enabled only when an admin has set one for this method */ }).catch(() => {});
@@ -353,6 +354,7 @@ function enhanceSeg(el) {
     const set = p => { pill.style.width = p.w + 'px'; pill.style.transform = 'translateX(' + p.l + 'px)'; };
     pill.style.transition = 'none'; set(prev || now); void pill.offsetWidth; pill.style.transition = ''; requestAnimationFrame(() => set(now));
     SEGPOS[key] = now;
+    if (window.ResizeObserver) new ResizeObserver(() => { const n = place(); if (n) { pill.style.transition = 'none'; pill.style.top = n.t + 'px'; pill.style.height = n.h + 'px'; set(n); void pill.offsetWidth; pill.style.transition = ''; SEGPOS[key] = n; } }).observe(el);   // keeps the pill inside the control after layout changes
   });
 }
 new MutationObserver(() => document.querySelectorAll('.tabs:not([data-sp]),.seg:not([data-sp])').forEach(enhanceSeg)).observe(document.body, { childList: true, subtree: true });

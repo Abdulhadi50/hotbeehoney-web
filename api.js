@@ -24,20 +24,23 @@ const P = {
   draw: { id: 'd1', title: 'Preview', ticket_price_points: null, prize_stars: null, winners_count: null, closes_at: null, my: 0 },
   referrals: { invited: 3, earned: 6 }
 };
+// Session cache: data is fetched once per app open and reused while navigating. A page reload or reopening the app starts empty. Balances are never cached. Every action (claim, promo, withdraw, top-up) is still verified by the server.
+const _c = new Map();
+const memo = (k, fn) => { if (_c.has(k)) return _c.get(k); const p = Promise.resolve().then(fn).catch(e => { _c.delete(k); throw e; }); _c.set(k, p); return p; };
 export const api = {
   async balances() { return isPreview() ? P.balances : read('my_balances?select=account,balance'); },
-  async tasks() { return isPreview() ? P.tasks : read('tasks?select=id,kind,title,title_i18n,description,description_i18n,reward,image_url,target_url,target_chat&active=eq.true&order=created_at.desc'); },
-  async done() { return isPreview() ? [] : (await read('task_completions?select=task_id')).map(x => x.task_id); },
-  async ledger() { return isPreview() ? P.ledger : read('ledger?select=id,account,amount,kind,created_at&order=id.desc&limit=100'); },
-  async withdrawals() { return isPreview() ? [] : read('withdrawals?select=id,payout_method,settlement_amount,stars_held,status,created_at&order=created_at.desc&limit=50'); },
-  async rates() { return isPreview() ? [] : read('withdrawal_rates?select=payout_method,asset,stars_per_unit,min_units,version&order=version.desc&limit=20'); },
-  async mySubs() { return isPreview() ? [] : read('task_submissions?select=id,title,status,created_at&order=created_at.desc&limit=20'); },
-  async leaders(metric, period) { return isPreview() ? P.leaders : (await worker('/api/leaders', { metric, period })).rows; },
-  async profileStats() { return isPreview() ? { tasks_done: 4, invited: 2, points_earned: 20, joined_at: '2026-10-25T00:00:00Z' } : worker('/api/profile'); },
-  async referralFriends() { if (isPreview()) return [{ name: 'Sample friend', done: 10, rewarded: true, bonus: false }, { name: 'Another friend', done: 4, rewarded: false, bonus: false }]; const r = await worker('/api/referral-friends'); return r.friends || []; },
-  async referrals() { return isPreview() ? P.referrals : (await worker('/api/referrals')); },
-  async drawEnabled() { if (isPreview()) return new URLSearchParams(location.search).has('draws'); try { return (await read('public_settings?select=value&key=eq.public_draws_enabled'))[0]?.value === true; } catch { return false; } },
-  async draw() { if (isPreview()) return P.draw; const d = (await read('draws?select=id,title,ticket_price_points,prize_stars,winners_count,closes_at,status&status=eq.open&order=created_at.desc&limit=1'))[0]; if (!d) return null; const my = await read(`draw_tickets?select=id&draw_id=eq.${d.id}`); return { ...d, my: my.length }; },
+  async tasks() { return memo('tasks', async () => { return isPreview() ? P.tasks : read('tasks?select=id,kind,title,title_i18n,description,description_i18n,reward,image_url,target_url,target_chat&active=eq.true&order=created_at.desc');  }); },
+  async done() { return memo('done', async () => { return isPreview() ? [] : (await read('task_completions?select=task_id')).map(x => x.task_id);  }); },
+  async ledger() { return memo('ledger', async () => { return isPreview() ? P.ledger : read('ledger?select=id,account,amount,kind,created_at&order=id.desc&limit=100');  }); },
+  async withdrawals() { return memo('withdrawals', async () => { return isPreview() ? [] : read('withdrawals?select=id,payout_method,settlement_amount,stars_held,status,created_at&order=created_at.desc&limit=50');  }); },
+  async rates() { return memo('rates', async () => { return isPreview() ? [] : read('withdrawal_rates?select=payout_method,asset,stars_per_unit,min_units,version&order=version.desc&limit=20');  }); },
+  async mySubs() { return memo('mySubs', async () => { return isPreview() ? [] : read('task_submissions?select=id,title,status,created_at&order=created_at.desc&limit=20');  }); },
+  async leaders(metric, period) { return memo('leaders:' + metric + ':' + period, async () => isPreview() ? P.leaders : (await worker('/api/leaders', { metric, period })).rows); },
+  async profileStats() { return memo('profileStats', async () => { return isPreview() ? { tasks_done: 4, invited: 2, points_earned: 20, joined_at: '2026-10-25T00:00:00Z' } : worker('/api/profile');  }); },
+  async referralFriends() { return memo('referralFriends', async () => { if (isPreview()) return [{ name: 'Sample friend', done: 10, rewarded: true, bonus: false }, { name: 'Another friend', done: 4, rewarded: false, bonus: false }]; const r = await worker('/api/referral-friends'); return r.friends || [];  }); },
+  async referrals() { return memo('referrals', async () => { return isPreview() ? P.referrals : (await worker('/api/referrals'));  }); },
+  async drawEnabled() { return memo('drawEnabled', async () => { if (isPreview()) return new URLSearchParams(location.search).has('draws'); try { return (await read('public_settings?select=value&key=eq.public_draws_enabled'))[0]?.value === true; } catch { return false; }  }); },
+  async draw() { return memo('draw', async () => { if (isPreview()) return P.draw; const d = (await read('draws?select=id,title,ticket_price_points,prize_stars,winners_count,closes_at,status&status=eq.open&order=created_at.desc&limit=1'))[0]; if (!d) return null; const my = await read(`draw_tickets?select=id&draw_id=eq.${d.id}`); return { ...d, my: my.length };  }); },
   async buyTickets(draw, qty) { if (isPreview()) throw new ApiError('draw not open', 409); return worker('/api/draw/buy', { draw_id: draw, qty, idempotency_key: uid() }); },
   async claim(id) { if (isPreview()) throw new ApiError('verification not implemented', 501); return worker('/api/tasks/claim', { task_id: id }); },
   async promo(code) { if (isPreview()) throw new ApiError('code unavailable', 400); return worker('/api/promo', { code }); },
