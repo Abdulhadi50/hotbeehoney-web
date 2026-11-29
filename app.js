@@ -158,15 +158,19 @@ function friends() {
   const u = tgUser(); const link = `https://t.me/${CONFIG.BOT_USERNAME}?start=ref_${u?.id ?? ''}`;
   const hero = h('div', { class: 'hero' }); setTimeout(() => lottie(hero, 'assets/friends-hero.lottie.json', [64, 233]), 0);
   const inv = h('b', {}, '…'), earn = h('b', {}, '…');
+  const flist = h('div', { class: 'list', style: 'text-align:start' }, h('div', { class: 'item mute' }, '…'));
+  api.referralFriends().then(fs => { flist.replaceChildren(...(fs.length ? fs.map(f => h('div', { class: 'item' }, avatar({ name: f.name }), h('div', { class: 'grow' }, h('div', { class: 'ttl' }, f.name), h('div', { class: 'mute' }, f.rewarded ? t('refReceived') : t('refProgress', { n: f.done }))), f.rewarded && h('b', { class: 'gold' }, '+' + (1 + (f.bonus ? 5 : 0)) + ' ⭐'))) : [h('div', { class: 'item mute' }, t('noFriends'))])); }).catch(() => { flist.replaceChildren(h('div', { class: 'item mute' }, t('unavailable'))); });
   api.referrals().then(r => { inv.textContent = fmtNum(r.invited); earn.textContent = fmtStars(r.earned); }).catch(() => { inv.textContent = earn.textContent = t('unavailable'); });
   return h('div', { class: 'center' }, hero, h('h2', { style: 'text-align:center;font-size:24px' }, t('inviteTitle')), h('div', { class: 'mute' }, t('inviteSub')),
     h('div', { class: 'linkbox mt' }, h('button', { class: 'btn alt', style: 'padding:10px', onclick: async () => { try { await navigator.clipboard.writeText(link); toast(t('copied')); } catch { fail(); } } }, t('copy')), h('span', {}, link.replace('https://', ''))),
     h('button', { class: 'btn mt', style: 'width:100%', onclick: () => { const u2 = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('shareText'))}`; tg?.openTelegramLink ? tg.openTelegramLink(u2) : window.open(u2, '_blank', 'noopener'); } }, t('invite')),
     h('div', { class: 'card stats mt', style: 'padding:0' }, h('div', {}, inv, h('span', { class: 'mute' }, t('invited'))), h('div', {}, earn, h('span', { class: 'mute' }, t('earnings')))),
     h('h2', { style: 'text-align:start' }, t('whatYouGet')),
-    h('div', { class: 'list', style: 'text-align:start' }, h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('perFriend')), h('div', { class: 'mute' }, t('perFriendSub'))), h('span', { class: 'mute' }, t('notSet')))));
+    h('div', { class: 'list', style: 'text-align:start' },
+      h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('perFriend')), h('div', { class: 'mute' }, t('refAt10'))), h('b', { class: 'gold' }, '+1 ⭐')),
+      h('div', { class: 'item' }, h('div', { class: 'grow' }, h('b', {}, t('refBonus')), h('div', { class: 'mute' }, t('refAt50'))), h('b', { class: 'gold' }, '+5 ⭐'))),
+    h('h2', { style: 'text-align:start' }, t('friends')), flist);
 }
-
 function profile() {
   const u = tgUser(); const row = (label, fn) => h('div', { class: 'item', style: 'cursor:pointer', onclick: fn }, h('div', { class: 'grow' }, label), h('span', { class: 'mute' }, getLang() === 'ar' ? '‹' : '›'));
   const balEl = h('b', {}, '…'), since = h('b', {}, '…');
@@ -182,14 +186,14 @@ function profile() {
     h('h2', {}, t('notifications')), h('div', { class: 'list' }, h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('notifNewTasks')), h('div', { class: 'mute' }, t(NOTIFY_READY ? 'notifNewTasksSub' : 'notifSoon'))), sw)));
 }
 
-function langSheet() { sheet(t('language'), close => h('div', { class: 'list' }, Object.entries(LANGS).map(([k, n]) => h('div', { class: 'item', style: 'cursor:pointer', onclick: () => { setLang(k); close(); render(); } }, h('div', { class: 'grow' }, n), getLang() === k && '✓')))); }
+function langSheet() { popup(t('language'), close => h('div', { class: 'list' }, Object.entries(LANGS).map(([k, n]) => h('div', { class: 'item', style: 'cursor:pointer', onclick: () => { setLang(k); close(); render(); } }, h('div', { class: 'grow' }, n), getLang() === k && '✓'))), true); }
 function notifSheet() { sheet(t('notifications'), () => h('div', {}, h('div', { class: 'mute' }, t('notifHint')))); }
 function promoSheet() {
-  sheet(t('promoTitle'), close => { const i = h('input', { placeholder: t('promoPlaceholder'), maxlength: 40, autocapitalize: 'characters', dir: 'ltr' }); const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => { b.disabled = true; try { const r = await api.promo(i.value); toast(t('promoOk', { n: fmtNum(r.reward) })); close(); load(); } catch (e) { fail(e); b.disabled = false; } } }, t('redeem')); return h('div', {}, i, b); });
+  popup(t('promoTitle'), close => { const i = h('input', { placeholder: t('promoPlaceholder'), maxlength: 40, autocapitalize: 'characters', dir: 'ltr' }); const b = h('button', { class: 'btn mt', style: 'width:100%', onclick: async () => { b.disabled = true; try { const r = await api.promo(i.value); toast(t('promoOk', { n: fmtNum(r.reward) })); close(); load(); } catch (e) { fail(e); b.disabled = false; } } }, t('redeem')); return h('div', {}, i, b); }, true);
 }
 function historySheet() {
   const box = h('div', {}, skeleton());
-  sheet(t('history'), () => box);
+  popup(t('history'), () => box);
   Promise.all([api.ledger(), api.withdrawals()]).then(([l, w]) => {
     const rows = [...l.map(x => ({ at: x.created_at, label: t('k_' + x.kind), amt: Number(x.amount), acc: x.account })), ...w.map(x => ({ at: x.created_at, label: t('wTitle') + ' · ' + t('s_' + x.status), amt: -Number(x.stars_held), acc: 'stars', st: x.status }))].sort((a, b) => new Date(b.at) - new Date(a.at));
     box.replaceChildren(!rows.length ? stateBox(t('hEmpty')) : h('div', { class: 'list' }, rows.map(r => h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, r.label), h('div', { class: 'mute' }, fmtDate(r.at))), h('b', { style: 'direction:ltr', class: r.acc === 'points' ? 'pts' : '' }, (r.amt > 0 ? '+' : '') + (r.acc === 'points' ? fmtNum(r.amt) : fmtStars(r.amt)), r.acc === 'points' ? coin() : starImg())))));
@@ -202,20 +206,43 @@ function getTon() {
   return tonUI;
 }
 const shortAddr = a => (a || '').length > 14 ? a.slice(0, 6) + '…' + a.slice(-6) : (a || '');
+const STARS_TOPUP_READY = false;   // flipped only after the Worker flag STARS_TOPUP=on is set and a live invoice has been verified
+let topTab = 'ton';
 function topUpSheet() {
-  const walletBox = h('div', { class: 'mt' });
-  const paint = () => {
-    const ui = getTon(); const acc = ui && ui.account;
-    walletBox.replaceChildren(acc
-      ? h('div', {}, h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('tuConnected')), h('div', { class: 'mute', dir: 'ltr' }, shortAddr(acc.address))), h('button', { class: 'btn alt', style: 'padding:8px 12px', onclick: async () => { try { await ui.disconnect(); } catch {} paint(); } }, t('tuDisconnect'))))
-      : h('button', { class: 'btn', style: 'width:100%', onclick: async () => { const u = getTon(); if (!u) return toast(t('tuWalletErr')); try { await u.openModal(); } catch { toast(t('tuWalletErr')); } } }, t('tuConnect')));
-  };
-  popup(t('tuTitle'), () => { const u = getTon(); if (u) u.onStatusChange(() => paint()); paint(); return h('div', {}, h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, fmtStars(0), starImg())),
-    h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
-    walletBox,
-    h('div', { class: 'mute', style: 'margin-top:8px' }, t('tuTonNote')),
-    h('div', { class: 'mute mt' }, t('tuOff')),
-    h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuStars'))); });   // payment inactive: no receiving wallet, rate or minimum is approved
+  popup(t('tuTitle'), () => {
+    const wrap = h('div', {});
+    const row = (l, v) => h('div', { class: 'item' }, h('div', { class: 'grow' }, l), h('b', { style: 'direction:ltr' }, v));
+    const draw = () => {
+      const tabs = h('div', { class: 'tabs' }, [['ton', 'tuTabTon'], ['stars', 'tuTabStars']].map(([k, lbl]) => h('button', { class: topTab === k ? 'on' : '', onclick: () => { topTab = k; draw(); } }, t(lbl))));
+      const summary = topTab === 'ton'
+        ? h('div', { class: 'list mt' }, row(t('tuRate'), t('notSetYet')), row(t('tuMin'), t('notSetYet')))
+        : h('div', { class: 'list mt' }, row(t('tuRate'), h('span', {}, fmtNum(1), starImg(), ' = ', fmtNum(1), starImg())), row(t('tuMin'), h('span', {}, fmtNum(1), starImg())));
+      let details;
+      if (topTab === 'ton') {
+        const walletBox = h('div', { class: 'mt' });
+        const paint = () => {
+          const ui = getTon(); const acc = ui && ui.account;
+          walletBox.replaceChildren(acc
+            ? h('div', { class: 'item' }, h('div', { class: 'grow' }, h('div', { class: 'ttl' }, t('tuConnected')), h('div', { class: 'mute', dir: 'ltr' }, shortAddr(acc.address))), h('button', { class: 'btn alt', style: 'padding:8px 12px', onclick: async () => { try { await ui.disconnect(); } catch {} paint(); } }, t('tuDisconnect')))
+            : h('button', { class: 'btn', style: 'width:100%', onclick: async () => { const u = getTon(); if (!u) return toast(t('tuWalletErr')); try { await u.openModal(); } catch { toast(t('tuWalletErr')); } } }, t('tuConnect')));
+        };
+        const u = getTon(); if (u) u.onStatusChange(() => paint()); paint();
+        details = h('div', {}, h('div', { class: 'mute mt' }, t('tuTonNote')), walletBox,
+          h('label', {}, t('tuAmountTon')), h('input', { type: 'number', inputmode: 'decimal', dir: 'ltr', disabled: true, placeholder: '0' }),
+          h('button', { class: 'btn alt mt', style: 'width:100%', disabled: true }, t('tuTopBtn')), h('div', { class: 'mute mt' }, t('tuOff')));
+      } else {
+        const amt = h('input', { type: 'number', inputmode: 'numeric', min: 1, step: 1, dir: 'ltr', placeholder: '1' });
+        const pay = h('button', { class: 'btn mt', style: 'width:100%', disabled: !STARS_TOPUP_READY, onclick: async () => {
+          const n = Number(amt.value); if (!Number.isInteger(n) || n < 1) return toast(t('tuMinErr'));
+          pay.disabled = true;
+          try { const r = await api.topupInvoice(n); if (!tg?.openInvoice) throw new Error('x'); tg.openInvoice(r.link, st => { if (st === 'paid') { toast(t('tuPaid')); load(); } pay.disabled = false; }); } catch (e) { fail(e); pay.disabled = false; }
+        } }, t('tuStars'));
+        details = h('div', {}, h('label', {}, t('tuAmountStars')), amt, pay, !STARS_TOPUP_READY && h('div', { class: 'mute mt' }, t('tuStarsOff')));
+      }
+      wrap.replaceChildren(h('div', { class: 'card center' }, h('div', { class: 'mute' }, t('adBalance')), h('div', { class: 'bal' }, fmtStars(0), starImg())), tabs, summary, details);
+    };
+    draw(); return wrap;
+  });
 }
 function newTaskSheet() {
   popup(t('newTask').replace('+ ', ''), close => {
@@ -343,5 +370,5 @@ function render() {
 const u0 = tgUser(); setLang(detectLang(u0?.language_code)); setupTelegram(); try { tg?.BackButton?.onClick?.(backStep); } catch {}
 { const q = new URLSearchParams(location.search); if (['friends', 'leaders', 'profile'].includes(q.get('tab'))) state.tab = q.get('tab'); }
 if (isPreview()) { const q = new URLSearchParams(location.search); if (q.get('tab')) state.tab = q.get('tab'); if (q.get('sub')) state.sub = q.get('sub'); }   // preview-only hooks used for screenshots
-render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: newTaskSheet, lang: langSheet, notif: notifSheet }[sh]; if (S) setTimeout(S, 300); }
+render(); if (isPreview()) { const sh = new URLSearchParams(location.search).get('sheet'); const S = { withdraw: withdrawSheet, history: historySheet, promo: promoSheet, ad: newTaskSheet, lang: langSheet, notif: notifSheet, topup: topUpSheet }[sh]; if (S) setTimeout(S, 300); }
 if (u0) { load(); api.drawEnabled().then(v => { if (v !== SHOW_DRAW) { SHOW_DRAW = v; render(); } }); }

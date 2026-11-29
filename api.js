@@ -34,6 +34,7 @@ export const api = {
   async mySubs() { return isPreview() ? [] : read('task_submissions?select=id,title,status,created_at&order=created_at.desc&limit=20'); },
   async leaders(metric, period) { return isPreview() ? P.leaders : (await worker('/api/leaders', { metric, period })).rows; },
   async profileStats() { return isPreview() ? { tasks_done: 4, invited: 2, points_earned: 20, joined_at: '2026-10-25T00:00:00Z' } : worker('/api/profile'); },
+  async referralFriends() { if (isPreview()) return [{ name: 'Sample friend', done: 10, rewarded: true, bonus: false }, { name: 'Another friend', done: 4, rewarded: false, bonus: false }]; const r = await worker('/api/referral-friends'); return r.friends || []; },
   async referrals() { return isPreview() ? P.referrals : (await worker('/api/referrals')); },
   async drawEnabled() { if (isPreview()) return new URLSearchParams(location.search).has('draws'); try { return (await read('public_settings?select=value&key=eq.public_draws_enabled'))[0]?.value === true; } catch { return false; } },
   async draw() { if (isPreview()) return P.draw; const d = (await read('draws?select=id,title,ticket_price_points,prize_stars,winners_count,closes_at,status&status=eq.open&order=created_at.desc&limit=1'))[0]; if (!d) return null; const my = await read(`draw_tickets?select=id&draw_id=eq.${d.id}`); return { ...d, my: my.length }; },
@@ -42,6 +43,7 @@ export const api = {
   async promo(code) { if (isPreview()) throw new ApiError('code unavailable', 400); return worker('/api/promo', { code }); },
   async withdrawStars(amount) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/withdraw', { method: 'stars', amount, idempotency_key: uid() }); },
   async quote(method, units) { if (isPreview()) throw new ApiError('unavailable', 409); return worker('/api/quote', { method, units }); },
+  async topupInvoice(amount) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/topup/invoice', { amount }); },
   async notify(on) { if (isPreview()) return on === undefined ? false : on; const r = await worker('/api/notify', on === undefined ? {} : { on, lang: localStorage.getItem('hbh_lang') }); return r.on === true; },
   async submitTask(b) { if (isPreview()) throw new ApiError('rejected', 400); return worker('/api/tasks/submit', { ...b, idempotency_key: uid() }); }
 };

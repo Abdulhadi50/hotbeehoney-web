@@ -1,6 +1,6 @@
 :root{--bg:#000000;--card:#000000;--card2:#121212;--line:rgba(255,255,255,.14);--honey:#ffc928;--honey2:#ff9f0a;--txt:#fff7e6;--mute:#a8957a;--ok:#5ad17a;--bad:#ff6b5e;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#000;color:var(--txt);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
+html,body{margin:0;background:#000 radial-gradient(ellipse 70% 34% at 0% 0%,rgba(255,200,40,.16),rgba(255,200,40,0) 100%) no-repeat fixed;color:var(--txt);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 #app{max-width:480px;margin:0 auto;padding:calc(var(--hb-top,0px) + var(--hb-gap,12px)) calc(12px + var(--hb-right,0px)) calc(130px + var(--hb-bottom,0px)) calc(12px + var(--hb-left,0px))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .center{text-align:center}.mute{color:var(--mute);font-size:13px}
@@ -72,3 +72,5 @@ input,select,textarea{border:1px solid #262626;outline:none !important;box-shado
 input:focus,select:focus,textarea:focus,input:focus-visible,select:focus-visible,textarea:focus-visible{border:1px solid #5a5a5a;outline:none !important;box-shadow:none !important}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #0a0a0a inset !important;-webkit-text-fill-color:#fff}
 input::placeholder,textarea::placeholder{color:#6b6b6b}
+
+.gold{color:var(--honey,#ffc928);white-space:nowrap}
