@@ -80,3 +80,5 @@ nav{background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter
 .btn.ton{background:#0098EA;color:#fff}.btn.ton .tonico{width:22px;height:22px;flex:none}
 /* no text selection, long-press menu or image dragging (inputs stay editable) */
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select{-webkit-user-select:text;user-select:text}img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+
+.rhero{width:200px;height:200px;margin:0 auto}.rws{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}.rw{font-size:30px;font-weight:800;color:var(--honey);display:flex;align-items:center;gap:8px}.rw img{width:30px;height:30px}
