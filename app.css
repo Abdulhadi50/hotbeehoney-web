@@ -82,3 +82,11 @@ nav{background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select{-webkit-user-select:text;user-select:text}img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
 
 .rhero{width:200px;height:200px;margin:0 auto}.rws{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}.rw{font-size:30px;font-weight:800;color:var(--honey);display:flex;align-items:center;gap:8px}.rw img{width:30px;height:30px}
+
+.amtcard{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 16px 18px;margin-top:12px;text-align:center}
+.amtrow{display:flex;align-items:center;justify-content:center;gap:12px;direction:ltr}
+.amtrow img{width:40px;height:40px}.amtrow .asset{font-size:32px;font-weight:800;color:var(--mute)}
+.amtcard input.big{width:150px;background:transparent;border:0;outline:0;text-align:center;font-size:48px;font-weight:800;color:var(--txt);padding:0;direction:ltr}
+.amtcard input.big::placeholder{color:#5a5a5a}
+.amtsub{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;font-size:14px}
+.allbtn{background:rgba(255,200,40,.16);color:var(--honey,#ffc828);border:0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
