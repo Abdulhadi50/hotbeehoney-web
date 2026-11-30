@@ -76,3 +76,7 @@ input::placeholder,textarea::placeholder{color:#6b6b6b}
 .gold{color:var(--honey,#ffc928);white-space:nowrap}
 .chev{font-size:26px;line-height:1;font-weight:300}
 nav{background:rgba(0,0,0,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+.btn.ton{background:#0098EA;color:#fff}.btn.ton .tonico{width:22px;height:22px;flex:none}
+/* no text selection, long-press menu or image dragging (inputs stay editable) */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select{-webkit-user-select:text;user-select:text}img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
